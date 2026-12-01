@@ -40,6 +40,21 @@ Typical causes:
 - Calling a generated wrapper with a manual VARIANT where it expects a plain integer out-parameter placeholder.
 - Using a late-bound overload instead of the early-bound interface.
 
+### `-2147024156` / 要求的操作需要提升權限
+
+SolidWorks and the MCP server run at different privilege levels. A common cause is the
+"Run this program as an administrator" compatibility setting on `SLDWORKS.exe`
+(`AppCompatFlags\Layers` = `RUNASADMIN`). Windows blocks COM between an elevated
+SolidWorks and a non-elevated Python process, so the COM worker exits at startup and
+every tool call then reports a 30 s COM timeout. Either run SolidWorks without
+elevation or start the server from an elevated terminal, so both run at the same level.
+
+### Screenshots show only the background
+
+`capture_view` succeeds but the image is blank when the document has no solid bodies
+(for example, a part saved before any feature was added). Open a model with geometry
+before capturing.
+
 ### COM timeout
 
 A timeout does not prove SolidWorks stopped the operation. Check SolidWorks responsiveness before retrying. Repeated writes can queue behind the still-running call.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import json
 import tempfile
@@ -11,6 +12,23 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 ENDPOINT = "http://127.0.0.1:8080/mcp"
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def expected_tool_count() -> int:
+    """Count @mcp.tool() handlers in src/tools so the check follows the source."""
+    count = 0
+    for path in (ROOT / "src" / "tools").glob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.AsyncFunctionDef):
+                continue
+            for decorator in node.decorator_list:
+                target = decorator.func if isinstance(decorator, ast.Call) else decorator
+                if isinstance(target, ast.Attribute) and target.attr == "tool":
+                    count += 1
+                    break
+    return count
 
 
 def parse(result):
@@ -30,8 +48,9 @@ async def main() -> int:
         async with ClientSession(read, write) as session:
             await session.initialize()
             tools = await session.list_tools()
-            if len(tools.tools) != 98:
-                raise RuntimeError(f"Expected 98 tools, got {len(tools.tools)}")
+            expected = expected_tool_count()
+            if len(tools.tools) != expected:
+                raise RuntimeError(f"Expected {expected} tools, got {len(tools.tools)}")
 
             async def call(name: str, **kwargs):
                 return parse(await session.call_tool(name, kwargs))

@@ -2,6 +2,7 @@
 
 # solidworks-mcp-pro
 
+[![CI](https://github.com/evanTseng/solidworks-mcp-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/evanTseng/solidworks-mcp-pro/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
@@ -57,7 +58,7 @@ SolidWorks COM must be driven from a single STA thread. All tool handlers are as
 ### 1. Install (on the SolidWorks host)
 
 ```powershell
-git clone https://github.com/Evan/solidworks-mcp-pro.git
+git clone https://github.com/evanTseng/solidworks-mcp-pro.git
 cd solidworks-mcp-pro
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt

@@ -95,7 +95,7 @@ Current aggregate line coverage is documented in [`coverage-report.md`](coverage
 
 ## Traceability
 
-[`test-matrix.md`](test-matrix.md) maps all 98 tools to:
+[`test-matrix.md`](test-matrix.md) maps all 100 tools to:
 
 - tier/group,
 - unit suite,

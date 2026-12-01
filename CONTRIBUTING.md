@@ -9,7 +9,7 @@ Thanks for your interest in contributing!
 **SolidWorks is NOT required** for development: the COM layer is fully mocked in the test suite.
 
 ```powershell
-git clone https://github.com/Evan/solidworks-mcp-pro.git
+git clone https://github.com/evanTseng/solidworks-mcp-pro.git
 cd solidworks-mcp-pro
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt pytest

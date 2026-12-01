@@ -1,4 +1,4 @@
-﻿# 開源準備 Implementation Plan
+# 開源準備 Implementation Plan
 
 Goal: 補齊開源所需的文件（英中 README + banner、LICENSE、CONTRIBUTING）、打包 metadata（pyproject.toml）、CI workflow，更新 CLAUDE.md，並完成轉 public 前的硬編碼掃描。
 
@@ -71,7 +71,7 @@ Step 1: 建立 `pyproject.toml`，內容如下：
 
 ```toml
 [project]
-name = "solidworks-mcp-pro"
+name = "solidworks-mcp"
 version = "0.1.0"
 description = "MCP server for SolidWorks 2021 - drive engineering drawing creation from Claude via COM"
 readme = "README.md"
@@ -87,15 +87,15 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/haunchen/solidworks-mcp-pro"
-Issues = "https://github.com/haunchen/solidworks-mcp-pro/issues"
+Repository = "https://github.com/haunchen/solidworks-mcp"
+Issues = "https://github.com/haunchen/solidworks-mcp/issues"
 ```
 
 注意：刻意不加 `[build-system]` 與 packages 設定 — 本專案不打 wheel、不 pip install 自身，pyproject 只當 metadata 宣告（設計決策 D2）。`requirements.txt` 保留不動（SW 主機離線安裝流程依賴）。
 
 Step 2: 驗證 TOML 語法正確
 Run: `.venv/Scripts/python -c "import tomllib; d = tomllib.load(open('pyproject.toml','rb')); print(d['project']['name'], d['project']['version'])"`
-Expected: `solidworks-mcp-pro 0.1.0`
+Expected: `solidworks-mcp 0.1.0`
 
 Step 3: 跑全測試，確認 pyproject.toml 的存在不影響 pytest（rootdir 偵測改變但 conftest.py 仍生效）
 Run: `.venv/Scripts/pytest tests/ -v`
@@ -111,21 +111,21 @@ Run: `git add pyproject.toml; git commit -m "build: 新增 pyproject.toml 輕量
 Implements: `open-source-release.md` #R2
 
 Files:
-- Create: `assets/banner-solidworks-mcp-pro.svg`（從 vault 複製）
+- Create: `assets/banner-solidworks-mcp.svg`（從 vault 複製）
 
 Step 1: 建立 assets 目錄並複製 banner
 Run:
 ```powershell
 New-Item -ItemType Directory -Force assets | Out-Null
-Copy-Item "<vault>\solidworks-mcp-pro\banner-solidworks-mcp-pro.svg" assets\banner-solidworks-mcp-pro.svg
+Copy-Item "<vault>\solidworks-mcp\banner-solidworks-mcp.svg" assets\banner-solidworks-mcp.svg
 ```
 
 Step 2: 驗證檔案存在且為 SVG
-Run: `Get-Content assets\banner-solidworks-mcp-pro.svg -TotalCount 1`
+Run: `Get-Content assets\banner-solidworks-mcp.svg -TotalCount 1`
 Expected: 內容含 `<svg` 或 XML 宣告（檔案大小約 5.3KB）
 
 Step 3: Commit
-Run: `git add assets/banner-solidworks-mcp-pro.svg; git commit -m "docs: 新增 README banner"`
+Run: `git add assets/banner-solidworks-mcp.svg; git commit -m "docs: 新增 README banner"`
 
 ---
 
@@ -139,11 +139,11 @@ Files:
 Step 1: 建立 `README.md`，內容如下（完整內容，一字不漏）：
 
 ````markdown
-![solidworks-mcp-pro banner](assets/banner-solidworks-mcp-pro.svg)
+![solidworks-mcp banner](assets/banner-solidworks-mcp.svg)
 
-# solidworks-mcp-pro
+# solidworks-mcp
 
-[![CI](https://github.com/haunchen/solidworks-mcp-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/haunchen/solidworks-mcp-pro/actions/workflows/ci.yml)
+[![CI](https://github.com/haunchen/solidworks-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/haunchen/solidworks-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
@@ -197,8 +197,8 @@ SolidWorks COM must be driven from a single STA thread. All tool handlers are as
 ### 1. Install (on the SolidWorks host)
 
 ```powershell
-git clone https://github.com/haunchen/solidworks-mcp-pro.git
-cd solidworks-mcp-pro
+git clone https://github.com/haunchen/solidworks-mcp.git
+cd solidworks-mcp
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 ```
@@ -328,7 +328,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and PR guidelines.
 ````
 
 Step 2: 驗證 markdown 內部連結目標存在
-Run: `Get-Item assets\banner-solidworks-mcp-pro.svg, LICENSE, CONTRIBUTING.md 2>$null; Test-Path README.zh-TW.md`
+Run: `Get-Item assets\banner-solidworks-mcp.svg, LICENSE, CONTRIBUTING.md 2>$null; Test-Path README.zh-TW.md`
 Expected: banner 與 LICENSE 存在；CONTRIBUTING.md / README.zh-TW.md 可能還不存在（Task 5/6 才建立）— 不阻擋本 task，Task 9 統一驗收
 
 Step 3: Commit
@@ -346,11 +346,11 @@ Files:
 Step 1: 建立 `README.zh-TW.md`，內容與 Task 4 英文版逐節對等（完整內容如下，一字不漏）：
 
 ````markdown
-![solidworks-mcp-pro banner](assets/banner-solidworks-mcp-pro.svg)
+![solidworks-mcp banner](assets/banner-solidworks-mcp.svg)
 
-# solidworks-mcp-pro
+# solidworks-mcp
 
-[![CI](https://github.com/haunchen/solidworks-mcp-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/haunchen/solidworks-mcp-pro/actions/workflows/ci.yml)
+[![CI](https://github.com/haunchen/solidworks-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/haunchen/solidworks-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
@@ -404,8 +404,8 @@ SolidWorks COM 必須在同一個 STA 執行緒操作。所有 tool handler 是 
 ### 1. 安裝（在 SolidWorks 主機上）
 
 ```powershell
-git clone https://github.com/haunchen/solidworks-mcp-pro.git
-cd solidworks-mcp-pro
+git clone https://github.com/haunchen/solidworks-mcp.git
+cd solidworks-mcp
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 ```
@@ -553,7 +553,7 @@ Files:
 Step 1: 建立 `CONTRIBUTING.md`，內容如下（完整內容，一字不漏）：
 
 ````markdown
-# Contributing to solidworks-mcp-pro
+# Contributing to solidworks-mcp
 
 Thanks for your interest in contributing!
 
@@ -564,8 +564,8 @@ Thanks for your interest in contributing!
 **SolidWorks is NOT required** for development: the COM layer is fully mocked in the test suite.
 
 ```powershell
-git clone https://github.com/haunchen/solidworks-mcp-pro.git
-cd solidworks-mcp-pro
+git clone https://github.com/haunchen/solidworks-mcp.git
+cd solidworks-mcp
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt pytest
 ```
@@ -696,7 +696,7 @@ Implements: `open-source-release.md` #R2, #R9（S4 的可自動化部分）
 Files: 無新增（純驗證）
 
 Step 1: 檔案齊全驗收
-Run: `Get-Item LICENSE, pyproject.toml, README.md, README.zh-TW.md, CONTRIBUTING.md, .github/workflows/ci.yml, assets/banner-solidworks-mcp-pro.svg | Select-Object Name`
+Run: `Get-Item LICENSE, pyproject.toml, README.md, README.zh-TW.md, CONTRIBUTING.md, .github/workflows/ci.yml, assets/banner-solidworks-mcp.svg | Select-Object Name`
 Expected: 7 個項目全部存在，無錯誤
 
 Step 2: 全測試綠

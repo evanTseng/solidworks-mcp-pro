@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,6 +78,20 @@ def test_readmes_and_handoff_report_current_tool_count():
         assert expected in text, f"{name} 未反映目前的 tool 數 {expected}"
         for stale in ("94 tools", "94 個", "89 tools", "89 個", "98 tools", "98 個"):
             assert stale not in text, f"{name} 仍殘留過期的 tool 數：{stale}"
+
+
+def test_operational_docs_and_verifiers_do_not_hard_code_stale_tool_count():
+    stale = re.compile(
+        r"\b(?:89|94|98)(?:[- ]tools?| 個)|tool count is (?:89|94|98)\b|!= *(?:89|94|98)\b"
+    )
+    for path in (
+        ROOT / "docs" / "operations-guide.md",
+        ROOT / "docs" / "local-deployment.md",
+        ROOT / "docs" / "testing-guide.md",
+        ROOT / "tools" / "tier0_lifecycle_verify.py",
+    ):
+        match = stale.search(path.read_text(encoding="utf-8"))
+        assert match is None, f"{path.name} 仍殘留過期的 tool 數：{match.group(0)}"
 
 
 def test_all_verification_scripts_exist():

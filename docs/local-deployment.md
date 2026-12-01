@@ -44,7 +44,7 @@ Kiro CLI hot-reloads this file at the next idle boundary.
 ## Foreground start
 
 ```powershell
-cd C:\solidworks-mcp-pro
+cd C:\path\to\solidworks-mcp-pro
 python -X utf8 src\server.py
 ```
 
@@ -53,7 +53,7 @@ Use `Ctrl+C` for a normal foreground shutdown.
 ## Background start
 
 ```powershell
-$root = 'C:\solidworks-mcp-pro'
+$root = 'C:\path\to\solidworks-mcp-pro'
 $logs = Join-Path $root 'logs'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 
@@ -94,7 +94,7 @@ Expected messages include:
 
 ### MCP protocol
 
-Use an MCP client session to initialize, list tools, and call `list_open_documents`. The expected tool count is 98.
+Use an MCP client session to initialize, list tools, and call `list_open_documents`. The expected tool count is 100.
 
 ## Stop a background server
 
@@ -120,7 +120,7 @@ This stops the MCP endpoint. SolidWorks is a separate process and may remain ope
 1. Stop the PID recorded in `logs/server.pid` after verifying its command line.
 2. Confirm port 8080 is free.
 3. Start the background process again.
-4. Confirm the port, logs, MCP initialization, and 98-tool count.
+4. Confirm the port, logs, MCP initialization, and 100-tool count.
 
 ## Security boundary
 

@@ -2,6 +2,7 @@
 
 # solidworks-mcp-pro
 
+[![CI](https://github.com/evanTseng/solidworks-mcp-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/evanTseng/solidworks-mcp-pro/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
@@ -57,7 +58,7 @@ SolidWorks COM 必須在同一個 STA 執行緒操作。所有 tool handler 是 
 ### 1. 安裝（在 SolidWorks 主機上）
 
 ```powershell
-git clone https://github.com/Evan/solidworks-mcp-pro.git
+git clone https://github.com/evanTseng/solidworks-mcp-pro.git
 cd solidworks-mcp-pro
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt

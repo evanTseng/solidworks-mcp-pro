@@ -1,4 +1,4 @@
-﻿# Issue #16 清理 Implementation Plan
+# Issue #16 清理 Implementation Plan
 
 Goal: 結清 Issue #16 的 4 條有效 incidental findings（補 test、修 error message、刪 dead code、issue 收尾留言），第 5 條 spec 註記已隨設計 commit 完成。
 
@@ -192,11 +192,11 @@ Files: 無（GitHub 操作）
 Step 1: 在 Issue #16 留言說明第 1 條已過時：
 
 ```
-gh issue comment 16 --repo haunchen/solidworks-mcp-pro --body "查證結果（2026-06-12）：第 1 條 \`_insert_balloon\` AutoBalloon 退化邏輯瑕疵已過時——PR #19 重寫整段（現 \`annotation.py:1862-1903\`）：主路徑 \`AutoBalloon5(opts)\` 拋例外才退化到 \`AutoBalloon()\`/\`AutoBalloon2()\`；回 None 不退化、改走 annotation diff 兜底（balloon.md spec 刻意設計）。原 issue 描述的 \`if notes is None and errors:\` 程式碼已不存在，此條不需修，直接勾掉。其餘 4 條由 branch \`chore/issue-16-cleanup\` 處理。"
+gh issue comment 16 --repo haunchen/solidworks-mcp --body "查證結果（2026-06-12）：第 1 條 \`_insert_balloon\` AutoBalloon 退化邏輯瑕疵已過時——PR #19 重寫整段（現 \`annotation.py:1862-1903\`）：主路徑 \`AutoBalloon5(opts)\` 拋例外才退化到 \`AutoBalloon()\`/\`AutoBalloon2()\`；回 None 不退化、改走 annotation diff 兜底（balloon.md spec 刻意設計）。原 issue 描述的 \`if notes is None and errors:\` 程式碼已不存在，此條不需修，直接勾掉。其餘 4 條由 branch \`chore/issue-16-cleanup\` 處理。"
 ```
 
-Step 2: 編輯 issue body 把第 1 條勾掉。先 `gh issue view 16 --repo haunchen/solidworks-mcp-pro --json body -q .body` 取得現行 body，將第 1 條的 `- [ ] **\`src/tools/annotation.py:1741\`**` 改為 `- [x] **\`src/tools/annotation.py:1741\`**`（只改這一個 checkbox，其餘內容逐字保留），再以 `gh issue edit 16 --repo haunchen/solidworks-mcp-pro --body-file <檔案>` 寫回。body 含反引號與多行內容，務必走 `--body-file` 不要 inline 字串。
+Step 2: 編輯 issue body 把第 1 條勾掉。先 `gh issue view 16 --repo haunchen/solidworks-mcp --json body -q .body` 取得現行 body，將第 1 條的 `- [ ] **\`src/tools/annotation.py:1741\`**` 改為 `- [x] **\`src/tools/annotation.py:1741\`**`（只改這一個 checkbox，其餘內容逐字保留），再以 `gh issue edit 16 --repo haunchen/solidworks-mcp --body-file <檔案>` 寫回。body 含反引號與多行內容，務必走 `--body-file` 不要 inline 字串。
 
 Step 3: 驗證
-Run: `gh issue view 16 --repo haunchen/solidworks-mcp-pro --json body -q .body`
+Run: `gh issue view 16 --repo haunchen/solidworks-mcp --json body -q .body`
 Expected: 第 1 條為 `- [x]`，其餘 4 條仍 `- [ ]`，其他內容無變動

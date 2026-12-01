@@ -1,4 +1,4 @@
-﻿# 開源準備 — 設計文件
+# 開源準備 — 設計文件
 
 日期：2026-06-12
 Branch：feat/open-source-prep
@@ -6,7 +6,7 @@ Spec：docs/specs/open-source-release.md
 
 ## 目標
 
-把 solidworks-mcp-pro 從私有開發狀態整理成可公開的開源專案：補齊文件、授權、打包 metadata、CI 品質訊號，並準備 v0.1.0 release。Repo 轉 public 由維護者手動操作，不在本次自動化範圍。
+把 solidworks-mcp 從私有開發狀態整理成可公開的開源專案：補齊文件、授權、打包 metadata、CI 品質訊號，並準備 v0.1.0 release。Repo 轉 public 由維護者手動操作，不在本次自動化範圍。
 
 ## 範圍決策（brainstorm 拍板）
 
@@ -28,12 +28,12 @@ Spec：docs/specs/open-source-release.md
 4. `CONTRIBUTING.md` — 英文
 5. `pyproject.toml` — 輕量 metadata
 6. `.github/workflows/ci.yml` — windows-latest pytest
-7. `assets/banner-solidworks-mcp-pro.svg` — README banner（來源：vault `<vault>/solidworks-mcp-pro/banner-solidworks-mcp-pro.svg`，複製進 repo）
+7. `assets/banner-solidworks-mcp.svg` — README banner（來源：vault `<vault>/solidworks-mcp/banner-solidworks-mcp.svg`，複製進 repo）
 8. `CLAUDE.md` — 更新過時的 Development Phases 區塊
 
 ## README 結構（11 節，英中兩版對等）
 
-1. Banner（`assets/banner-solidworks-mcp-pro.svg`）+ 標題 + badges（CI / license / python）+ 語言切換連結
+1. Banner（`assets/banner-solidworks-mcp.svg`）+ 標題 + badges（CI / license / python）+ 語言切換連結
 2. 簡介：Claude Code 經區網 Streamable HTTP MCP 操作 SolidWorks 2021 出工程圖（pywin32 COM）
 3. 功能：21 tools 分 5 類（檔案操作 3 / 出圖 6 / 標註 6 / 輸出 4 / 組立件 2）
 4. 架構 ASCII 圖（async tool handler → STA COM worker thread → SolidWorks，沿用 CLAUDE.md 既有圖）
@@ -64,7 +64,7 @@ Spec：docs/specs/open-source-release.md
 
 ```toml
 [project]
-name = "solidworks-mcp-pro"
+name = "solidworks-mcp"
 version = "0.1.0"
 requires-python = ">=3.10"
 license = "MIT"

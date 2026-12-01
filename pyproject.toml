@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 authors = [
-    { name = "Evan" },
+    { name = "evanTseng" },
     { name = "haunchen" },
 ]
 keywords = ["mcp", "solidworks", "claude", "com-automation", "cad"]
@@ -24,4 +24,6 @@ dev = [
 ]
 
 [project.urls]
+Repository = "https://github.com/evanTseng/solidworks-mcp-pro"
+Issues = "https://github.com/evanTseng/solidworks-mcp-pro/issues"
 Upstream = "https://github.com/haunchen/solidworks-mcp"

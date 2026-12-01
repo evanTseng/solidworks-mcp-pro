@@ -1,14 +1,14 @@
 # Coverage Report
 
-_Generated 2026-11-29 from isolated per-file pytest coverage runs._
+_Generated 2026-12-01 from isolated per-file pytest coverage runs._
 
 ## Summary
 
-- Statements: 6456
-- Covered: 3685
-- Missing: 2771
-- Line coverage: **57.1%**
-- Pytest cases: **396/396 passed** during this coverage run.
+- Statements: 6784
+- Covered: 3752
+- Missing: 3032
+- Line coverage: **55.3%**
+- Pytest cases: **398/398 passed** during this coverage run.
 - Real-machine acceptance: Tier 0 smoke 7/7 + MCP lifecycle 7/7, Tier 1 6/6, Tier 2 10/10, Tier 3 20/20, Tier 4 10/10.
 
 Coverage is not a substitute for COM integration testing. Many branches are SolidWorks-version-specific
@@ -20,7 +20,7 @@ fallbacks that are exercised by the real verifiers rather than mock unit tests.
 |---|---:|---:|---:|
 | `src\config.py` | 10 | 0 | 100.0% |
 | `src\errors.py` | 14 | 3 | 78.6% |
-| `src\sw_binding.py` | 185 | 121 | 34.6% |
+| `src\sw_binding.py` | 192 | 124 | 35.4% |
 | `src\sw_connection.py` | 130 | 20 | 84.6% |
 | `src\sw_constants.py` | 20 | 0 | 100.0% |
 | `src\sw_docs.py` | 92 | 11 | 88.0% |
@@ -31,8 +31,8 @@ fallbacks that are exercised by the real verifiers rather than mock unit tests.
 |---|---:|---:|---:|
 | `src\tools\annotation.py` | 1217 | 608 | 50.0% |
 | `src\tools\assembly.py` | 220 | 186 | 15.5% |
-| `src\tools\drawing.py` | 316 | 150 | 52.5% |
-| `src\tools\export.py` | 184 | 121 | 34.2% |
+| `src\tools\drawing.py` | 366 | 175 | 52.2% |
+| `src\tools\export.py` | 455 | 354 | 22.2% |
 | `src\tools\file_ops.py` | 173 | 87 | 49.7% |
 
 ## Tier 1

@@ -1,8 +1,8 @@
-﻿# Issue #16 清理設計
+# Issue #16 清理設計
 
 日期：2026-06-12
 Branch：`chore/issue-16-cleanup`
-來源：[Issue #16](https://github.com/haunchen/solidworks-mcp-pro/issues/16) — insert_bom_table 實作的 incidental findings
+來源：[Issue #16](https://github.com/haunchen/solidworks-mcp/issues/16) — insert_bom_table 實作的 incidental findings
 
 ## 查證結論
 

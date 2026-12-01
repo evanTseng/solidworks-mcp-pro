@@ -10,7 +10,7 @@ ActiveDoc 行為、缺少的草圖修改功能，以及只在單文件／mock CO
 
 本輪修正後：
 
-- MCP tools：目前 98 個（Tier 2/3 完成時 89 個，Tier 4 新增 5 個，MCP-only 文件生命週期新增 4 個）。
+- MCP tools：目前 100 個（Tier 2/3 完成時 89 個，Tier 4 新增 5 個，MCP-only 文件生命週期新增 4 個，截圖相關的 capture_view_oriented、probe_display_api 2 個）。
 - 單元測試：396/396 通過。
 - Tier 2 真機：10/10 通過。
 - Tier 3 真機：20/20 通過。

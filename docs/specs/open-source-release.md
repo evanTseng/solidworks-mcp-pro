@@ -13,7 +13,7 @@ last_modified: 2026-06-12
 
 ### R1: MIT 授權
 - **Level**: MUST
-- **Description**: Repo 根目錄含 `LICENSE` 檔案，內容為 MIT License，Copyright (c) 2026 haunchen。
+- **Description**: Repo 根目錄含 `LICENSE` 檔案，內容為 MIT License，Copyright (c) 2026 haunchen（上游原作者，依 MIT 必須保留）與 Copyright (c) 2026 evanTseng。
 
 ### R2: 英中雙版 README 對等且互連
 - **Level**: MUST
