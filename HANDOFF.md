@@ -137,7 +137,14 @@ python -X utf8 tools/tier4_verify.py  # 真機：Tier 4 輸出與資料整合 10
 
 ### 5.1 測試狀態
 
-- 2026-11-29 分檔執行全部測試：**396/396 通過**。
+- 2026-12-01 全部測試：**396/396 通過**（含先前一直失敗的 3 個 `test_custom_view`）。
+- 那 3 個失敗是真 bug，不是測試問題：`bind()` 對「已經早期繫結過的物件」再呼叫
+  一次 `interface(...)`，`IModelDoc2` 沒有 `QueryInterface`，於是拋
+  `BindingError: 'bool' object has no attribute 'QueryInterface'`。
+  同一條路徑也會讓 `capture_view` / `capture_view_oriented` 在 `_ensure_shaded()`
+  之後失敗。修法：`bind()` 遇到已綁定或非 COM 物件時原樣回傳；
+  `_ensure_shaded()` / `_apply_orientation()` 改為回傳綁定後的 `IModelDoc2`，
+  呼叫端沿用同一個綁定物件，不再重綁 late-bound 文件。
 - 先前兩個 mate 測試會讓 `MagicMock` 無限產生子節點並吃盡記憶體，現已改成
   有限、可循環偵測的測試；`_mate_features()` 本身也有 500 項安全上限。
 - 建議在記憶體較小的主機逐檔執行 pytest；本次最高單一 Python 行程 95.4 MB。
@@ -171,12 +178,17 @@ README 已更新為 SolidWorks 2024 SP05 與 100 tools。完整操作與驗證�
 - `docs/testing-guide.md`、`docs/test-matrix.md`、`docs/coverage-report.md`
 - `docs/tier2-tier3-completion-review.md`、`docs/tier4-completion-review.md`
 
+文件裡的 tool 數不再寫死：`tools/generate_tool_reference.py` 與
+`tools/generate_test_matrix.py` 直接從原始碼產生，測試也從 `_tool_nodes()`
+推算期望值，新增 tool 後只要重新產生就不會再有 98 / 100 對不上的問題。
+
 ---
 
 ## 6. 下一步建議
 
-1. 建立 Git baseline（使用者要求所有功能完成後再做；目前仍未初始化）。
-2. 補齊 README 的 94-tool 詳細參考表與使用範例。
+1. ~~建立 Git baseline~~ 已完成：`baseline before AI handoff`（132 個檔案，
+   `.env` / `__pycache__` / `.pytest_cache` / `logs/` / `_t/` 均未納入版控）。
+2. 補齊 README 的 100-tool 詳細參考表與使用範例。
 3. 強化部署安全：MCP 認證／反向代理、限制來源 IP、輸出路徑 allowlist。
 4. 將分檔低記憶體測試策略加入 CI，並保留 Tier 0～4 真機驗證清單。
 
