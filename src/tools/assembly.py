@@ -195,8 +195,28 @@ def _read_assembly_mates(part_name: str) -> dict:
     return result
 
 
+def _com_value(obj, name, *args):
+    """讀取 COM 成員：early-bound 是方法、late-bound 常是屬性（例如 GetMateEntityCount）。"""
+    value = getattr(obj, name)
+    return value(*args) if callable(value) else value
+
+
+def _bound(obj, interface_name: str):
+    """盡量換成 early-bound 介面；非 COM 物件或綁定失敗時原樣回傳。"""
+    try:
+        from sw_binding import bind, gen_module
+
+        return bind(obj, getattr(gen_module(), interface_name))
+    except Exception:
+        return obj
+
+
 def _process_mate_feature(sub_feat, part_name: str) -> dict | None:
-    """處理單一 mate sub-feature，若與 target component 相關則回傳 dict。"""
+    """處理單一 mate sub-feature，若與 target component 相關則回傳 dict。
+
+    SW 2024 實測：late-binding 下 `IMate2::GetMateEntityCount` 是**屬性**（int），
+    加 `()` 會拋例外；先前因此把每筆配合都略過，永遠回 0。
+    """
     try:
         mate = sub_feat.GetSpecificFeature2
     except Exception:
@@ -204,17 +224,18 @@ def _process_mate_feature(sub_feat, part_name: str) -> dict | None:
 
     if mate is None:
         return None
+    mate = _bound(mate, "IMate2")
 
     # 取 mate type
     try:
-        mate_type = mate.Type
+        mate_type = _com_value(mate, "Type")
     except Exception:
         # 可能是 IMateInPlace 等不支援 Type 的物件
         return None
 
     # 取 mate entities
     try:
-        entity_count = mate.GetMateEntityCount()
+        entity_count = int(_com_value(mate, "GetMateEntityCount"))
     except Exception:
         return None
 
@@ -226,8 +247,12 @@ def _process_mate_feature(sub_feat, part_name: str) -> dict | None:
             entity = mate.MateEntity(i)
             if entity is None:
                 continue
+            entity = _bound(entity, "IMateEntity2")
             comp = entity.ReferenceComponent
-            comp_name = comp.Name2 if comp is not None else "unknown"
+            comp_name = (
+                _com_value(_bound(comp, "IComponent2"), "Name2")
+                if comp is not None else "unknown"
+            )
             if comp_name == part_name:
                 is_related = True
 

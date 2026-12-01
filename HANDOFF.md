@@ -1,6 +1,6 @@
 # HANDOFF — solidworks-mcp-pro 交接文件
 
-_最後更新：2026-11-29_
+_最後更新：2026-12-01_
 
 給接手的 AI／工程師：先讀這份，再讀 `CLAUDE.md`（架構、指令、COM 慣例）與
 `docs/roadmap-priority.md`（唯一權威的排程）。這份文件只記「現況、地雷、下一步」，
@@ -64,8 +64,8 @@ Cursor…）從區網呼叫工具來出工程圖、查詢模型、建模與組�
 | Phase 4（唯讀查詢）、Phase 5 / Tier 2（工程圖補完） | **完成；真機 10/10** |
 | Phase 6 / Tier 3（建模寫入、組裝、干涉、爆炸） | **完成；真機 20/20** |
 | Tier 4（多格式匯出、列印、批次、Pack-and-Go、外部參考） | **完成；真機 10/10** |
-| 單元測試 | 396/396 通過；分檔執行維持低記憶體 |
-| 真機驗證 | Tier 0 smoke 7/7 + MCP lifecycle 7/7；Tier 1 6/6；Tier 2 10/10；Tier 3 20/20；Tier 4 10/10 |
+| 單元測試 | 419/419 通過；分檔執行維持低記憶體 |
+| 真機驗證 | 2026-12-01 於 solidworks-mcp-pro 重跑：Tier 0 smoke 7/7 + MCP lifecycle 7/7（100 tools）；Tier 1 6/6；Tier 2 10/10；Tier 3 20/20；Tier 4 10/10；截圖工具經 MCP 實測著色正常 |
 | 開發／驗證機 | SolidWorks 2024 SP05（32.150.0048） |
 
 目標與真機驗證版本均為 **SolidWorks 2024 SP05**。其他版本未重新驗證。
@@ -137,7 +137,8 @@ python -X utf8 tools/tier4_verify.py  # 真機：Tier 4 輸出與資料整合 10
 
 ### 5.1 測試狀態
 
-- 2026-12-01 全部測試：**396/396 通過**（含先前一直失敗的 3 個 `test_custom_view`）。
+- 2026-12-01 全部測試：**419/419 通過**（5.5 修正後；先前 398）（含先前一直失敗的 3 個 `test_custom_view`，
+  以及新增的維運文件／驗證腳本 tool 數檢查、截圖顯示模式回歸測試）。
 - 那 3 個失敗是真 bug，不是測試問題：`bind()` 對「已經早期繫結過的物件」再呼叫
   一次 `interface(...)`，`IModelDoc2` 沒有 `QueryInterface`，於是拋
   `BindingError: 'bool' object has no attribute 'QueryInterface'`。
@@ -181,16 +182,92 @@ README 已更新為 SolidWorks 2024 SP05 與 100 tools。完整操作與驗證�
 文件裡的 tool 數不再寫死：`tools/generate_tool_reference.py` 與
 `tools/generate_test_matrix.py` 直接從原始碼產生，測試也從 `_tool_nodes()`
 推算期望值，新增 tool 後只要重新產生就不會再有 98 / 100 對不上的問題。
+`tools/tier0_lifecycle_verify.py` 也改成從 `src/tools` 推算期望 tool 數；
+`test_operational_docs_and_verifiers_do_not_hard_code_stale_tool_count` 會擋下
+維運文件或驗證腳本裡殘留的舊數字。
+
+`docs/coverage-report.md` 已於 2026-12-01 依 testing-guide 逐檔重新收集：
+398/398、55.3%（6784 statements）。比先前的 57.1% 低，是因為舊報告是在
+程式碼較少（6456 statements）時產生的，不是測試變少。
+
+`docs/plans/` 是上游 haunchen/solidworks-mcp 的歷史設計紀錄，保留原文，
+裡面的 repo 名稱、issue 連結與 `gh` 指令都指向上游，**不要**批次改成 -pro。
+
+本機部署：`.env`（未納入版控）綁 `127.0.0.1:8080`，輸出目錄
+`C:\mcp-share`，範本為 SolidWorks 2024 安裝附的 `工程圖.DRWDOT`。
+`src/config.py` 沒有 `.env` 時預設綁 `0.0.0.0`，部署新主機時務必先建立 `.env`。
+
+### 5.4 2026-12-01 真機驗證紀錄（solidworks-mcp-pro）
+
+- 環境：SolidWorks Premium 2024 SP5.0（revision 32.5.0），`.env` 綁 `127.0.0.1:8080`。
+- 權限：SolidWorks 必須和 MCP server 以**相同權限**執行。原本 `SLDWORKS.exe` 設了
+  「以系統管理員身分執行」，server 會在啟動時拿到 `-2147024156`（要求的操作需要
+  提升權限），COM worker 直接結束，之後每個 tool 都只回 30 秒逾時。使用者已取消
+  該設定，改以一般權限執行後全部通過。見 `docs/troubleshooting.md`。
+- 結果：smoke 7/7、Tier 0 MCP lifecycle 7/7（MCP 列出 100 tools）、Tier 1 6/6、
+  Tier 2 10/10、Tier 3 20/20、Tier 4 10/10（列印只走 FILE: port，印表機佇列無工作）。
+- 截圖：`capture_view`（front / isometric / custom）、`capture_view_oriented`、
+  `probe_display_api` 經 MCP 實測成功。實測時發現 `_ensure_shaded()` 把
+  `IModelView.DisplayMode` 設成 2，但 SW 2024 `swconst.tlb` 的
+  `swViewDisplayMode_e` 中 2 是「移除隱藏線」，自訂角度與 oriented 截圖因此是線框圖。
+  已改成 `SW_VIEW_DISPLAY_SHADED_WITH_EDGES = 5`，重測後為著色＋邊線。
+- 注意：Tier 3 驗證留下的 `tier3_part.SLDPRT` 是建模前存的空零件，拿它截圖只會得到
+  純背景。截圖驗證請用有實體的模型（本次用 SW 內建軸承零件的暫存複本）。
+- 尚未處理：COM 連線失敗時 server 不會立即回報原因，只會逾時。
+
+### 5.5 2026-12-01 全 100 工具逐一實機驗證與修正（`tools/all_tools_verify.py`）
+
+`python -X utf8 tools/all_tools_verify.py` 經 FastMCP tool manager 逐一呼叫全部註冊工具，
+只用 `%TEMP%\sw_all_tools_*` 暫存檔，判定以特徵數／數量差／輸出檔為準；報告寫在暫存資料夾的
+`all_tools_report.json`。狀態：PASS / LIMITED（文件已記載的限制）/ FAIL / BLOCKED（前置工具失敗）。
+
+- 首輪：PASS 84、LIMITED 3、FAIL 12、BLOCKED 1。
+- **修正後：PASS 97、LIMITED 3、FAIL 0、BLOCKED 0**；Tier 1～4 既有驗證仍為 6/6、10/10、20/20、10/10。
+- LIMITED（不變）：`linear_pattern`、`circular_pattern`、`create_exploded_view`。
+
+已修正的工具與實機確認過的根因（回歸測試在 `tests/test_real_machine_fixes.py`）：
+
+| 工具 | 根因 | 修正 |
+|---|---|---|
+| `insert_bom_table` | 在 `IDrawingDoc` 呼叫 `InsertBomTable4/3`（只在 `IView`）；BomType 常數 1 是 PartsOnly；Configuration 傳 `""` 產生只有表頭的空 BOM | `bind(view, IView).InsertBomTable4`，TopLevelOnly=2，組態用 `IView.ReferencedConfiguration`，並登記到 `table_ops` |
+| `sort_bom_table` | 依賴上一項；`IBomTableSortData` 要用 `SetColumnIndex(0, col)` / `SetAscending(0, asc)` / `SortMethod` 屬性 | 改用 early-bound setter；回傳排序前後該欄文字 |
+| `export_table`（BOM） | early-bound `IBomTableAnnotation` 沒有 `SaveAsText` / `RowCount` | 文字／PDF／範本改走 `ITableAnnotation` |
+| `list_balloons` / `add_stacked_balloon` / `edit_balloon_properties` | early-bound `INote.GetText` 是方法，`safe_get` 取到 bound method，`json.dumps` 失敗 | `balloons._read()` 呼叫方法取值 |
+| `read_assembly_mates` | late-binding 的 `GetMateEntityCount` 是屬性，加 `()` 拋例外後配合被略過 | 綁定 `IMate2` / `IMateEntity2`，屬性與方法兩種都接受 |
+| `save_drawing` | late-bound `Save3` 類型不符、`SaveAs3` 參數數目錯 | 改用 `IModelDoc2::SaveAs(path)`；非工程圖或未存檔且無路徑時明確報錯 |
+| `insert_ref_plane` | 約束常數是連號，實際 `swRefPlaneReferenceConstraints_e` 是位元旗標 | Parallel=1、Perpendicular=2、Coincident=4、Distance=8、Angle=16… |
+| `insert_ref_point` / `list_reference_geometry` | 類型常數對不上 `swRefPointType_e`；用 `Reference` 計數，實際型別是 `RefPoint`；回傳值是特徵陣列 | 改正列舉（Intersection=6、FaceCenter=4…），以 `RefPoint` 數量差判定。`vertex` 類型已移除（SW 沒有對應值） |
+| `insert_model_dimensions` | `ActivateView` + `AllViews=False` 不插任何尺寸 | 未指定視圖用 `AllViews=True`；指定視圖先 `SelectByID2(..., "DRAWINGVIEW")`；以 `GetDimensionCount` 前後差回報 |
+| `create_break_view` | `IDrawingDoc::InsertBreakHorizontal/Vertical` 不產生中斷線 | `IView::InsertBreak(orientation, p1, p2, style)`，位置換算成**相對視圖中心**；輸入仍是圖紙絕對座標 |
+| `insert_hole_table` | 沒先選原點與孔邊線 | 選第一個可見頂點當原點與所有圓形邊線，再 `IView::InsertHoleTable2`；登記到 `table_ops` |
+| `trim_sketch` | 用 `ISketchSegment` 選取後 `SketchTrim(0, …)` 不修剪 | option 0 先把草圖點換成模型座標再 `SelectByID2("", "SKETCHSEGMENT", …)`；以長度變化判定（成功時 API 仍可能回 False） |
+
+仍需注意（SolidWorks 行為，不是工具缺陷）：
+
+- `insert_hole_table` 必須在同一視圖的 `add_hole_callouts` **之前**；已有孔標註時 SW 不建孔表，工具會回警告。
+- `IMathPoint::MultiplyTransform` 經 COM 回傳未初始化的值；草圖↔模型座標要用
+  `ModelToSketchTransform.ArrayData` 手算（見 `sketch_ops._sketch_point_to_model`）。
+- `sketch_chamfer` 預設 `chamfer_type=0` 是 `swSketchChamfer_DistanceAngle`，等距倒角要傳 2。
+- `get_feature_tree(doc_name)` 以區分大小寫比對；用 `list_open_documents` 回報的標題（如 `plate.SLDPRT`）。
+- `add_datum_and_gtol` 在已加入尺寸／符號的視圖上，基準標籤曾未插入；乾淨視圖可成功。
+- `add_hole_callouts` 對兩孔零件只建 1 個孔標註，其餘候選回警告。
 
 ---
 
 ## 6. 下一步建議
 
-1. ~~建立 Git baseline~~ 已完成：`baseline before AI handoff`（132 個檔案，
+1. ~~真機重跑 Tier 0～4 與截圖~~ 已於 2026-12-01 完成，見 5.4。
+   ~~全 100 工具逐一驗證與 12 個 FAIL 修正~~ 已完成，見 5.5。之後修改任何 tool 都重跑
+   `tools/all_tools_verify.py`；仍可改善的是 5.5「仍需注意」裡的預設值與大小寫比對。
+2. 建立 GitHub repo `evanTseng/solidworks-mcp-pro` 並設定 git remote；
+   README / CONTRIBUTING / pyproject 已預先指向這個網址。
+   LICENSE 保留上游 `haunchen` 的著作權行（MIT 要求），`docs/plans/` 保留上游原文。
+   CI 已同時監聽 `main` 與 `master`。
+3. ~~建立 Git baseline~~ 已完成：`baseline before AI handoff`（132 個檔案，
    `.env` / `__pycache__` / `.pytest_cache` / `logs/` / `_t/` 均未納入版控）。
-2. 補齊 README 的 100-tool 詳細參考表與使用範例。
-3. 強化部署安全：MCP 認證／反向代理、限制來源 IP、輸出路徑 allowlist。
-4. 將分檔低記憶體測試策略加入 CI，並保留 Tier 0～4 真機驗證清單。
+4. 補齊 README 的 100-tool 詳細參考表與使用範例。
+5. 強化部署安全：MCP 認證／反向代理、限制來源 IP、輸出路徑 allowlist。
+6. 將分檔低記憶體測試策略加入 CI，並保留 Tier 0～4 真機驗證清單。
 
 如果使用者要的是「調整既有行為」而不是新功能：
 
@@ -220,6 +297,7 @@ README 已更新為 SolidWorks 2024 SP05 與 100 tools。完整操作與驗證�
 | `tools/tier2_verify.py` | Tier 2 暫存工程圖真機驗證（10 項，不動使用者檔案） |
 | `tools/tier3_verify.py` | Tier 3 全鏈真機驗證（20 項，不動使用者檔案） |
 | `tools/tier4_verify.py` | Tier 4 暫存輸出與資料整合真機驗證（10 項） |
+| `tools/all_tools_verify.py` | 全部註冊工具逐一真機驗證（PASS/LIMITED/FAIL/BLOCKED 報告） |
 | `docs/roadmap-priority.md` | 權威排程與各階段狀態 |
 | `docs/tool-reference.md` | 由原始碼產生的 100-tool 完整操作參考 |
 | `docs/operations-guide.md` / `troubleshooting.md` | 操作與故障排除 |

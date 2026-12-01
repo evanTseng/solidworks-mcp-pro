@@ -35,6 +35,11 @@ SW_DISPLAY_MODES = {
     "shaded": 3,                 # swSHADED
 }
 
+# IModelView::DisplayMode 使用 swViewDisplayMode_e（與 swDisplayMode_e 不同）：
+# 1 線架構 / 2 移除隱藏線 / 3 隱藏線可見 / 4 著色 / 5 著色+邊線。
+# 數值由 SolidWorks 2024 SP5 的 swconst.tlb 讀出並在真機確認。
+SW_VIEW_DISPLAY_SHADED_WITH_EDGES = 5
+
 STANDARD_VIEWS = {
     "front":      1,   # swFrontView
     "back":       2,   # swBackView
@@ -226,7 +231,6 @@ def register_tools(mcp: FastMCP, sw: SWConnection) -> None:
                 bound.ClearSelection2(True)
                 bound.ShowNamedView2("", STANDARD_VIEWS[view])
                 bound.EditRebuild3()
-                bound = bind(doc, module.IModelDoc2)
                 _ensure_shaded(bound, arr)
                 bound.ViewZoomtofit2()
                 bound.ViewZoomtofit2()
@@ -501,11 +505,9 @@ def _ensure_shaded(doc, arr=None):
     # 不改變 SaveBMP 的輸出，必須「關掉再開」才會真正重畫。
     model_view = bind(bound.ActiveView, module.IModelView)
     try:
-        # IModelView::DisplayMode 的枚舉是 swViewDisplayMode_e：
-        # 1 線架構 / 2 著色+邊線 / 3 移除隱藏線。先前的 3 一直是「隱藏線」，
-        # 這就是截圖始終不著色的原因。
-        model_view.DisplayMode = 2
-        notes.append("DisplayMode=2(shaded+edges)")
+        # swViewDisplayMode_e 的 2 是「移除隱藏線」，設成 2 截出來會是線框圖。
+        model_view.DisplayMode = SW_VIEW_DISPLAY_SHADED_WITH_EDGES
+        notes.append("DisplayMode=5(shaded+edges)")
     except Exception as e:  # noqa: BLE001
         notes.append(f"DisplayMode={e}")
     for label, fn in (
@@ -525,7 +527,7 @@ def _ensure_shaded(doc, arr=None):
     if arr is not None:
         try:
             bound.ViewDisplayShaded()
-            model_view.DisplayMode = 2
+            model_view.DisplayMode = SW_VIEW_DISPLAY_SHADED_WITH_EDGES
             bound.GraphicsRedraw2()
             notes.append("repaint=ok")
         except Exception as e:  # noqa: BLE001
@@ -827,26 +829,35 @@ def _save_as_pdf(output_path: str | None) -> dict:
 
 
 def _save_drawing(file_path: str | None) -> dict:
+    """儲存作用中工程圖。
+
+    SW 2024 實測：late-bound `IModelDoc2::Save3` 拋「類型不符」（byref
+    Errors/Warnings），`Extension.SaveAs3` 只傳 3 個參數會拋「參數數目無效」。
+    改用 `save_document` 已在真機驗證過的 `IModelDoc2::SaveAs(path)`，並以
+    檔案修改時間判定成功。
+    """
     sw_conn = SWConnection.get_instance()
     doc = sw_conn.get_active_doc()
+    if doc is None or doc.GetType != SW_DOC_DRAWING:
+        raise SWError("save_drawing 僅適用於作用中的工程圖")
 
-    if file_path:
-        extension = doc.Extension
-        extension.SaveAs3(
-            file_path,
-            SW_SAVE_AS_CURRENT_VERSION,
-            SW_SAVE_WITH_REFERENCES_NO,
-        )
-        saved_path = file_path
-    else:
-        doc.Save3(
-            SW_SAVE_AS_OPTIONS_SILENT,
-            0,
-            0,
-        )
-        saved_path = doc.GetPathName
+    current = str(doc.GetPathName or "")
+    target = os.path.abspath(file_path) if file_path else current
+    if not target:
+        raise SWError("工程圖尚未存檔，請指定 file_path")
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+
+    before = os.path.getmtime(target) if os.path.exists(target) else None
+    try:
+        saved = bool(doc.SaveAs(target))
+    except Exception as exc:  # noqa: BLE001
+        raise SWError(f"SaveAs 失敗：{exc}") from exc
+    after = os.path.getmtime(target) if os.path.exists(target) else None
+    if not saved or after is None or (before is not None and after < before):
+        raise SWError(f"工程圖未寫入：{target}")
 
     return {
-        "path": saved_path,
+        "path": target,
+        "size_bytes": os.path.getsize(target),
         "status": "saved",
     }

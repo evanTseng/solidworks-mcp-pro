@@ -22,6 +22,7 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 
 from errors import SWError, ToolError
+from sw_binding import bind, gen_module
 from sw_connection import SWConnection
 from sw_constants import SW_DOC_DRAWING
 from sw_docs import resolve_document
@@ -54,9 +55,9 @@ def _key(path: str) -> str:
 
 
 def _registry_key(doc: Any) -> str:
-    """取文件在 _REGISTRY 中的鍵（以路徑為準，取不到就退回空字串）。"""
+    """取文件在 _REGISTRY 中的鍵（以路徑為準，取不到或非字串就退回空字串）。"""
     path = safe_get(doc, "GetPathName", default="") or ""
-    return _key(path) if path else ""
+    return _key(path) if isinstance(path, str) and path else ""
 
 
 def _drawing_doc(file_path: str | None) -> tuple[Any, dict]:
@@ -127,6 +128,33 @@ def _is_bom(table: Any) -> bool:
     return safe_get(table, "GetBomTableSortData", default="__missing__") != "__missing__"
 
 
+def _as(table: Any, interface_name: str) -> Any:
+    """把表格轉成指定 early-bound 介面；非 COM 物件（測試替身）原樣回傳。
+
+    `IView::InsertBomTable4` 回傳 `IBomTableAnnotation`，它沒有 RowCount／
+    SaveAsText；這些在 `ITableAnnotation`，要再 QueryInterface 一次。
+    """
+    try:
+        return bind(table, getattr(gen_module(), interface_name))
+    except Exception:  # noqa: BLE001
+        return table
+
+
+def _member(obj: Any, name: str, *args: Any) -> Any:
+    """呼叫 early-bound 方法或讀 late-bound 屬性（兩種綁定下型態不同）。"""
+    value = getattr(obj, name)
+    return value(*args) if callable(value) else value
+
+
+def _column_values(grid: Any, column: int, limit: int = 50) -> list[str] | None:
+    """讀出某一欄的顯示文字，供排序前後比對。"""
+    try:
+        rows = int(_member(grid, "RowCount") or 0)
+        return [str(_member(grid, "Text", row, int(column))) for row in range(min(rows, limit))]
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _register(doc: Any, view_name: str, table: Any) -> None:
     if table is None:
         return
@@ -175,13 +203,14 @@ def _export_table(
     created = False
     try:
         if method == "SaveAsExcel":
-            created = bool(table.SaveAsExcel(target, bool(overwrite), False))
+            # IBomTableAnnotation::SaveAsExcel(FileName, IncludeHidden, IncludeFileImages)
+            created = bool(_as(table, "IBomTableAnnotation").SaveAsExcel(target, False, False))
         elif method == "SaveAsPDF":
-            created = bool(table.SaveAsPDF(target))
+            created = bool(_as(table, "ITableAnnotation").SaveAsPDF(target))
         elif method == "SaveAsText":
-            created = bool(table.SaveAsText(target, separator or "\t"))
+            created = bool(_as(table, "ITableAnnotation").SaveAsText(target, separator or "\t"))
         else:  # SaveAsTemplate
-            created = bool(table.SaveAsTemplate(target))
+            created = bool(_as(table, "ITableAnnotation").SaveAsTemplate(target))
     except Exception as exc:  # noqa: BLE001
         warnings.append(f"{method} 失敗：{getattr(exc, 'args', ['?'])[0]}")
 
@@ -219,6 +248,8 @@ def _sort_bom_table(
     if table_index and 0 <= table_index < len(tables):
         view_name, table = tables[table_index]
         position = table_index
+        if not _is_bom(table):
+            raise SWError(f"table_index {table_index} 不是 BOM 表")
 
     method_name = sort_method.lower()
     if method_name not in SORT_METHODS:
@@ -227,24 +258,28 @@ def _sort_bom_table(
         )
 
     warnings: list[str] = []
-    sort_data = safe_get(table, "GetBomTableSortData", default=None)
-    if sort_data is None:
-        warnings.append("GetBomTableSortData 取不到 IBomTableSortData，改用 Sort(None)")
+    bom = _as(table, "IBomTableAnnotation")
+    grid = _as(table, "ITableAnnotation")
+    rows_before = int(safe_get(grid, "RowCount", default=0) or 0)
+    values_before = _column_values(grid, column_index)
 
-    rows_before = int(safe_get(table, "RowCount", default=0) or 0)
     applied = False
     try:
-        if sort_data is not None:
-            safe_call(sort_data, "ColumnIndex", int(column_index), default=None)
-            safe_call(sort_data, "Ascending", int(column_index), bool(ascending), default=None)
-            safe_call(sort_data, "SortMethod", SORT_METHODS[method_name], default=None)
-            applied = bool(table.Sort(sort_data))
-        else:
-            applied = bool(table.Sort(None))
+        # early-bound 下 GetBomTableSortData 是方法；late-bound 下是屬性
+        raw = _member(bom, "GetBomTableSortData")
+        if raw is None:
+            raise SWError("GetBomTableSortData 取不到 IBomTableSortData")
+        sort_data = _as(raw, "IBomTableSortData")
+        # SortOrderIndex 0 = 主要排序鍵
+        sort_data.SetColumnIndex(0, int(column_index))
+        sort_data.SetAscending(0, bool(ascending))
+        sort_data.SortMethod = SORT_METHODS[method_name]
+        applied = bool(bom.Sort(sort_data))
     except Exception as exc:  # noqa: BLE001
         warnings.append(f"Sort 失敗：{getattr(exc, 'args', ['?'])[0]}")
 
-    rows_after = int(safe_get(table, "RowCount", default=0) or 0)
+    rows_after = int(safe_get(grid, "RowCount", default=0) or 0)
+    values_after = _column_values(grid, column_index)
     if not applied and not warnings:
         warnings.append("Sort 未回傳成功")
 
@@ -252,12 +287,14 @@ def _sort_bom_table(
         "file_path": resolved["path"],
         "view": view_name,
         "table_index": position,
-        "table_title": _table_title(table),
+        "table_title": _table_title(grid),
         "column_index": column_index,
         "ascending": ascending,
         "sort_method": method_name,
         "rows_before": rows_before,
         "rows_after": rows_after,
+        "column_values_before": values_before,
+        "column_values_after": values_after,
         "applied": applied,
         "warnings": warnings,
         "source": resolved["source"],
@@ -269,14 +306,15 @@ def _list_tables(file_path: str | None) -> dict:
     tables = _tables(doc)
     items = []
     for index, (view_name, table) in enumerate(tables):
+        grid = _as(table, "ITableAnnotation")
         items.append(
             {
                 "index": index,
                 "view": view_name,
-                "title": _table_title(table),
+                "title": _table_title(grid),
                 "is_bom": _is_bom(table),
-                "rows": safe_get(table, "RowCount", default=None),
-                "columns": safe_get(table, "ColumnCount", default=None),
+                "rows": safe_get(grid, "RowCount", default=None),
+                "columns": safe_get(grid, "ColumnCount", default=None),
             }
         )
     return {

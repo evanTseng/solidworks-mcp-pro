@@ -1184,7 +1184,7 @@ def test_insert_ref_point_converts_distance_and_clamps_count(monkeypatch, fake_d
     features = []
     _, fm, _ = _refgeom_env(monkeypatch, fake_doc, features)
     fm.InsertReferencePoint.side_effect = lambda *a: _add_feature(
-        features, "參考點1", "Reference"
+        features, "參考點1", "RefPoint"
     )
 
     result = refgeom_ops._ref_point(None, "along_curve", "percent", 15.0, 0, None)
@@ -1196,6 +1196,47 @@ def test_insert_ref_point_converts_distance_and_clamps_count(monkeypatch, fake_d
     assert args[3] == 1  # count 0 → 至少 1
     assert result["point_type"] == "along_curve"
     assert result["created"] is True
+
+
+def test_ref_geometry_enums_match_sw2024_typelib():
+    """數值出自 SW 2024 swconst.tlb；先前的連號值讓 InsertRefPlane／InsertReferencePoint 失效。"""
+    planes = refgeom_ops.REF_PLANE_CONSTRAINTS
+    assert (planes["parallel"], planes["perpendicular"], planes["coincident"]) == (1, 2, 4)
+    assert (planes["distance"], planes["angle"], planes["midplane"]) == (8, 16, 128)
+    points = refgeom_ops.REF_POINT_TYPES
+    assert points["along_curve"] == 2
+    assert points["arc_center"] == 3
+    assert points["face_center"] == 4
+    assert points["intersection"] == 6
+    assert points["point"] == 7
+    assert refgeom_ops.REF_POINT_TYPE_NAME == "RefPoint"
+
+
+def test_insert_ref_point_reads_feature_array_and_counts_refpoint(monkeypatch, fake_doc):
+    """InsertReferencePoint 回傳特徵陣列；成功與否以 RefPoint 數量差判定。"""
+    features = []
+    _, fm, _ = _refgeom_env(monkeypatch, fake_doc, features)
+    fm.InsertReferencePoint.side_effect = lambda *a: (
+        _add_feature(features, "點1", "RefPoint"),
+    )
+
+    result = refgeom_ops._ref_point(None, "intersection", "distance", None, 1, None)
+
+    assert fm.InsertReferencePoint.call_args.args[0] == 6
+    assert result["created"] is True
+    assert result["reference_count_before"] == 0
+    assert result["reference_count_after"] == 1
+    assert result["warnings"] == []
+
+
+def test_insert_ref_point_without_new_feature_is_not_created(monkeypatch, fake_doc):
+    _, fm, _ = _refgeom_env(monkeypatch, fake_doc, [])
+    fm.InsertReferencePoint.return_value = None
+
+    result = refgeom_ops._ref_point(None, "face_center", "distance", None, 1, None)
+
+    assert result["created"] is False
+    assert result["warnings"]
 
 
 def test_insert_ref_point_rejects_unknown_type(monkeypatch, fake_doc):
@@ -1221,7 +1262,7 @@ def test_list_reference_geometry_maps_type_names(monkeypatch, fake_doc):
     _patch_features(monkeypatch, refgeom_ops, [
         _feature("前基準面", "RefPlane"),
         _feature("基準軸1", "RefAxis"),
-        _feature("參考點1", "Reference"),
+        _feature("參考點1", "RefPoint"),
         _feature("座標系統1", "CoordSys"),
         _feature("伸拉1", "Extrusion"),
     ])

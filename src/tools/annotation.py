@@ -9,6 +9,7 @@ import math
 from mcp.server.fastmcp import FastMCP
 
 from errors import SWError, ToolError
+from sw_binding import bind, gen_module
 from sw_connection import SWConnection
 
 logger = logging.getLogger(__name__)
@@ -769,69 +770,83 @@ def _insert_model_dimensions(
     view_names = _discover_view_names(drawing)
     if not view_names:
         raise SWError("找不到任何工程圖視圖")
+    if view_name and view_name not in view_names:
+        raise SWError(f"找不到視圖 {view_name!r}；可用：{', '.join(view_names)}")
+
+    # SW 2024 實測：ActivateView + AllViews=False 不會插入任何尺寸（尺寸數 0→0）。
+    # 單一視圖要先用 SelectByID2 選取視圖；全部視圖則用 AllViews=True。
+    counts_before = _view_dimension_counts(drawing)
+    errors = []
+    method_used = None
+    try:
+        if view_name:
+            model = bind(drawing, gen_module().IModelDoc2)
+            ext = bind(model.Extension, gen_module().IModelDocExtension)
+            model.ClearSelection2(True)
+            if not ext.SelectByID2(view_name, "DRAWINGVIEW", 0.0, 0.0, 0.0, False, 0, None, 0):
+                raise SWError(f"無法選取視圖 {view_name!r}")
+        drawing.InsertModelAnnotations3(
+            0,                  # swImportModelItemsFromEntireModel
+            types_bitmask,      # 尺寸相關 bitmask
+            not view_name,      # AllViews：未指定視圖時匯入全部視圖
+            False,              # DuplicateDims
+            True,               # HiddenFeatureDims
+            True,               # UsePlacementInSketch
+        )
+        method_used = "InsertModelAnnotations3"
+    except SWError:
+        raise
+    except Exception as e:
+        errors.append(f"InsertModelAnnotations3(bitmask={types_bitmask}): {e}")
+        logger.warning("InsertModelAnnotations3 失敗: %s", e)
+    counts_after = _view_dimension_counts(drawing)
 
     results = []
-    for vname in view_names:
-        if view_name and vname != view_name:
-            continue
-
-        # ActivateView
-        try:
-            drawing.ActivateView(vname)
-        except Exception as e:
-            logger.warning("ActivateView(%s) 失敗: %s", vname, e)
-
-        # InsertModelAnnotations3（AllViews=False，只對當前視圖）
-        inserted = False
-        ann_count = 0
-        method_used = None
-        errors = []
-
-        try:
-            annotations = drawing.InsertModelAnnotations3(
-                0,               # swImportModelItemsFromEntireModel
-                types_bitmask,   # 尺寸相關 bitmask
-                False,           # AllViews=False
-                False,           # DuplicateDims=False（允許重複）
-                True,            # HiddenFeatureDims=True
-                True,            # UsePlacementInSketch=True
-            )
-            if annotations is not None:
-                try:
-                    ann_count = len(annotations)
-                except Exception:
-                    ann_count = 1 if annotations else 0
-            inserted = True
-            method_used = "InsertModelAnnotations3"
-            logger.info("InsertModelAnnotations3 view=%s, bitmask=%d, annotations=%d",
-                        vname, types_bitmask, ann_count)
-        except Exception as e:
-            errors.append(f"InsertModelAnnotations3(bitmask={types_bitmask}): {e}")
-            logger.warning("InsertModelAnnotations3 失敗: %s", e)
-
-        # 備援: InsertModelDimensions
-        if not inserted:
-            try:
-                drawing.InsertModelDimensions(0)
-                inserted = True
-                method_used = "InsertModelDimensions"
-            except Exception as e:
-                errors.append(f"InsertModelDimensions: {e}")
-
+    for vname in ([view_name] if view_name else view_names):
+        before = counts_before.get(vname, 0)
+        after = counts_after.get(vname, 0)
         results.append({
             "view": vname,
-            "inserted": inserted,
-            "annotations_count": ann_count,
+            "inserted": after > before,
+            "dimensions_before": before,
+            "dimensions_after": after,
+            "annotations_count": after - before,
             "method": method_used,
-            "errors": errors if errors else None,
+            "errors": errors or None,
         })
+    total_added = sum(item["annotations_count"] for item in results)
 
     return {
         "views_discovered": view_names,
         "types_bitmask": types_bitmask,
         "results": results,
+        "dimensions_added": total_added,
         "status": "done",
+        "warnings": [] if total_added else [
+            "視圖尺寸數未增加：模型可能沒有可匯入的尺寸，或已全部匯入"
+        ],
     }
+
+
+def _view_dimension_counts(drawing) -> dict[str, int]:
+    """每個視圖目前的尺寸數（`IView::GetDimensionCount`；late-binding 下是屬性）。"""
+    counts: dict[str, int] = {}
+    names = _safe_get(drawing, "GetSheetNames") or []
+    for sheet_name in list(names):
+        try:
+            sheet = drawing.Sheet(sheet_name)
+            views = sheet.GetViews if sheet is not None else None
+        except Exception:
+            continue
+        for view in list(views or []):
+            try:
+                if view.Type == 1:  # 圖紙本身
+                    continue
+                value = view.GetDimensionCount
+                counts[str(view.Name)] = int(value() if callable(value) else value)
+            except Exception:
+                continue
+    return counts
 
 
 def _probe_drawing_edges(view_name: str | None) -> dict:
@@ -1954,10 +1969,14 @@ def _insert_balloon(
 
 # === insert_bom_table ===
 
-# swBomType_e
-SW_BOM_TOP_LEVEL_ONLY = 1   # swBomTable_TopLevelOnly
-SW_BOM_PARTS_ONLY = 2        # swBomTable_PartsOnly
-SW_BOM_INDENTED = 3          # swBomTable_Indented
+# swBomType_e（SW 2024 swconst.tlb 實測：1=PartsOnly、2=TopLevelOnly、3=Indented）
+SW_BOM_PARTS_ONLY = 1
+SW_BOM_TOP_LEVEL_ONLY = 2
+SW_BOM_INDENTED = 3
+# swBOMConfigurationAnchorType_e
+SW_BOM_ANCHOR_TOP_LEFT = 1
+# swNumberingType_e
+SW_BOM_NUMBERING_NONE = 0
 
 
 def _insert_bom_table(
@@ -1968,8 +1987,9 @@ def _insert_bom_table(
 ) -> dict:
     """COM 操作：在組立件工程圖視圖上插入 Top-Level Only BOM 表。
 
-    pywin32 late-binding 踩坑：
-    - InsertBomTable4 帶 7 參數可能因 VARIANT byref 失敗 → 退化到 InsertBomTable3
+    `InsertBomTable4/3` 掛在 **IView**，不在 IDrawingDoc（SW 2024 typelib 確認）；
+    late-bound 視圖物件也叫不到，必須先 `bind(view, IView)`。
+    插入後登記到 `table_ops`，讓 list_tables / sort_bom_table / export_table 找得到。
     """
     sw_conn = SWConnection.get_instance()
     app = sw_conn.get_app()
@@ -2023,21 +2043,28 @@ def _insert_bom_table(
     x_m = x / _M_TO_MM
     y_m = y / _M_TO_MM
 
-    # 主路徑 InsertBomTable4
+    view = bind(view_obj, gen_module().IView)
+    # SW 2024 實測：Configuration 傳空字串會產生只有表頭、沒有元件列的 BOM；
+    # 必須傳視圖參考的組態名稱。
+    config_name = str(_safe_get(view, "ReferencedConfiguration") or "")
+
+    # 主路徑 IView::InsertBomTable4（10 參數）
     bom_table = None
     errors = []
     try:
-        bom_table = drawing.InsertBomTable4(
-            False, x_m, y_m, 0, SW_BOM_TOP_LEVEL_ONLY, "", "",
+        bom_table = view.InsertBomTable4(
+            False, x_m, y_m, SW_BOM_ANCHOR_TOP_LEFT, SW_BOM_TOP_LEVEL_ONLY,
+            config_name, "", False, SW_BOM_NUMBERING_NONE, False,
         )
     except Exception as e:
         errors.append(f"InsertBomTable4: {e}")
 
-    # 退化 InsertBomTable3
+    # 退化 IView::InsertBomTable3（8 參數）
     if bom_table is None:
         try:
-            bom_table = drawing.InsertBomTable3(
-                False, x_m, y_m, 0, SW_BOM_TOP_LEVEL_ONLY, "", "",
+            bom_table = view.InsertBomTable3(
+                False, x_m, y_m, SW_BOM_ANCHOR_TOP_LEFT, SW_BOM_TOP_LEVEL_ONLY,
+                config_name, "", False,
             )
         except Exception as e:
             errors.append(f"InsertBomTable3: {e}")
@@ -2050,9 +2077,25 @@ def _insert_bom_table(
             msg += ", no exceptions raised)"
         raise SWError(msg)
 
+    # 表格工具無法從工程圖反查 BOM，必須登記才能 list / sort / export
+    from tools.table_ops import _register
+
+    _register(drawing, vname, bom_table)
     table_name = _safe_get(bom_table, "Name") or ""
+    try:
+        rows = int(bind(bom_table, gen_module().ITableAnnotation).RowCount)
+    except Exception:
+        rows = None
 
     return {
         "status": "done",
         "table_name": table_name,
+        "view": vname,
+        "bom_type": "top_level_only",
+        "configuration": config_name,
+        "rows": rows,
+        "registered": True,
+        "warnings": [] if rows is None or rows > 1 else [
+            "BOM 只有表頭列：視圖參考的組態可能沒有元件"
+        ],
     }

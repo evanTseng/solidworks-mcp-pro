@@ -40,6 +40,10 @@ logger = logging.getLogger(__name__)
 DETAIL_STYLES = {"circle": 0, "profile": 1}
 # swDetCircleType_e
 DETAIL_CIRCLE_TYPES = {"full": 0, "broken": 1}
+# swBreakLineOrientation_e（SW 2024 swconst.tlb）
+BREAK_ORIENTATIONS = {"horizontal": 1, "vertical": 2}
+# swBreakLineStyle_e：2 = swBreakLine_ZigZag
+BREAK_STYLE_ZIGZAG = 2
 
 
 def _drawing_doc(file_path: str | None) -> tuple[Any, dict]:
@@ -354,7 +358,13 @@ def _create_break_view(
     vertical_positions: list[float],
     view_name: str | None = None,
 ) -> dict:
-    """插入一組中斷線、設定兩端位置，再建立中斷視圖。"""
+    """在視圖上插入一組中斷線並建立中斷視圖。
+
+    SW 2024 實測：`IDrawingDoc::InsertBreakHorizontal/Vertical` 不產生中斷線；
+    要用 `IView::InsertBreak(Orientation, Position1, Position2, Style)`，
+    而且兩個位置是**相對視圖中心**的圖紙座標（公尺），不是圖紙絕對座標。
+    本工具的輸入仍是圖紙絕對座標，這裡換算成相對值。
+    """
     doc, resolved = _drawing_doc(file_path)
     drawing = _drawing_interface(doc)
     sheet = _sheet(doc)
@@ -381,42 +391,34 @@ def _create_break_view(
     _select_by_id(doc, target_name, "DRAWINGVIEW")
 
     bound_view = _view_interface(target)
+    center = list(bound_view.Position)
+    # 水平中斷線沿 Y 定位，垂直中斷線沿 X 定位
+    origin = float(center[1] if axis == "horizontal" else center[0])
+    outline = list(bound_view.GetOutline() or [])
+    if len(outline) >= 4:
+        low, high = (outline[1], outline[3]) if axis == "horizontal" else (outline[0], outline[2])
+        if not (low < pos1 < high and low < pos2 < high):
+            warnings.append(
+                f"中斷位置 {[pos1, pos2]} 不在視圖外框 {[low, high]} 內，可能不會建立中斷"
+            )
+
     before_lines = to_list(bound_view.GetBreakLines())
+    orientation = BREAK_ORIENTATIONS[axis]
     try:
-        if axis == "horizontal":
-            drawing.InsertBreakHorizontal()
-        else:
-            drawing.InsertBreakVertical()
+        bound_view.InsertBreak(orientation, pos1 - origin, pos2 - origin, BREAK_STYLE_ZIGZAG)
     except Exception as exc:  # noqa: BLE001
         raise SWError(
             f"插入{axis}中斷線失敗：{getattr(exc, 'args', ['?'])[0]}"
         ) from exc
 
-    lines = to_list(bound_view.GetBreakLines())
-    new_lines = lines[len(before_lines):] or lines[-1:]
-    positioned = False
-    if new_lines:
-        try:
-            break_line = bind(new_lines[-1], gen_module().IBreakLine)
-            positioned = bool(break_line.SetPosition(pos1, pos2))
-        except Exception as exc:  # noqa: BLE001
-            warnings.append(f"設定中斷位置失敗：{getattr(exc, 'args', ['?'])[0]}")
-    else:
-        warnings.append("InsertBreak 未產生可列舉的 IBreakLine")
-
     try:
         model = bind(doc, gen_module().IModelDoc2)
         model.EditRebuild3()
     except Exception:  # noqa: BLE001
-        logger.debug("中斷線定位後重建失敗", exc_info=True)
+        logger.debug("中斷後重建失敗", exc_info=True)
 
-    broken = False
-    try:
-        drawing.BreakView()
-        broken = len(to_list(bound_view.GetBreakLines())) > len(before_lines)
-    except Exception as exc:  # noqa: BLE001
-        warnings.append(f"BreakView 失敗：{getattr(exc, 'args', ['?'])[0]}")
-
+    after_lines = to_list(bound_view.GetBreakLines())
+    broken = len(after_lines) > len(before_lines)
     if not broken and not warnings:
         warnings.append("中斷視圖未建立（中斷線數量未增加）")
     return {
@@ -424,9 +426,12 @@ def _create_break_view(
         "view": target_name,
         "direction": axis,
         "requested_positions": [pos1, pos2],
+        "view_relative_positions": [pos1 - origin, pos2 - origin],
         "break_lines_before": len(before_lines),
-        "break_lines_after": len(to_list(bound_view.GetBreakLines())),
-        "positioned": positioned,
+        "break_lines_after": len(after_lines),
+        "outline_before": outline,
+        "outline_after": list(bound_view.GetOutline() or []),
+        "positioned": broken,
         "view_broken": broken,
         "warnings": warnings,
         "source": resolved["source"],
@@ -630,8 +635,10 @@ def register_tools(mcp: FastMCP, sw: SWConnection) -> None:
             file_path: 工程圖路徑；省略則用作用中文件。
             view_name: 要建立中斷的視圖；省略則使用第一個模型視圖。
             direction: horizontal 或 vertical。
-            horizontal_positions: 兩條水平中斷線的 Y 位置（公尺）。
-            vertical_positions: 兩條垂直中斷線的 X 位置（公尺）。
+            horizontal_positions: 兩條水平中斷線的 Y 位置（公尺，圖紙絕對座標，
+                需在視圖外框內；兩線之間的區段會被移除）。
+            vertical_positions: 兩條垂直中斷線的 X 位置（公尺，圖紙絕對座標，
+                需在視圖外框內）。
 
         Returns:
             JSON 字串，含插入的中斷線數、是否裁切成功與警告。

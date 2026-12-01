@@ -34,6 +34,9 @@ logger = logging.getLogger(__name__)
 
 # swHoleTableOriginType_e 常用值
 HOLE_TABLE_ORIGINS = {"view": 0, "sheet": 1}
+# swViewEntityType_e（SW 2024 swconst.tlb）
+VIEW_ENTITY_EDGE = 1
+VIEW_ENTITY_VERTEX = 2
 
 # swNoteLeaderType_e：註記引線端點樣式
 NOTE_LEADER_STYLES = {"none": 0, "straight": 1, "bent": 2, "underline": 3}
@@ -187,47 +190,93 @@ def _insert_hole_table(
     template: str,
     tag: str,
 ) -> dict:
-    """在指定視圖插入孔表（IView::InsertHoleTable3，9 參數）。"""
+    """在指定視圖插入孔表（IView::InsertHoleTable2）。
+
+    SW 2024 實測：孔表必須先選取「原點頂點」與「孔的圓形邊線」，否則
+    `InsertHoleTable3` 不產生任何表。這裡自動選第一個可見頂點當原點、
+    所有可見圓形邊線當孔，再呼叫 `InsertHoleTable2`（已在真機驗證）。
+    `IView` 沒有 `GetHoleTableCount`，因此以回傳的表格物件判定成功，
+    並登記到 table_ops 讓 list_tables / export_table 找得到。
+    """
     doc, resolved = _drawing_doc(file_path)
     view = _view_by_name(doc, view_name)
-    origin_code = HOLE_TABLE_ORIGINS.get(origin.lower())
-    if origin_code is None:
+    if origin.lower() not in HOLE_TABLE_ORIGINS:
         raise SWError(
             f"不支援的 origin {origin!r}；可用：{', '.join(HOLE_TABLE_ORIGINS)}"
         )
 
-    before = _hole_table_count(view)
+    module = gen_module()
+    bound_view = bind(view, module.IView)
+    drawing = _drawing_interface(doc)
+    drawing.ActivateView(view_name)
+    _clear_selection(doc)
+
+    edges = to_list(bound_view.GetVisibleEntities2(None, VIEW_ENTITY_EDGE))
+    vertices = to_list(bound_view.GetVisibleEntities2(None, VIEW_ENTITY_VERTEX))
+    circles = [edge for edge in edges if _is_circular_edge(edge)]
+    if not vertices:
+        raise SWError(f"視圖 {view_name!r} 沒有可當孔表原點的頂點")
+    if not circles:
+        raise SWError(f"視圖 {view_name!r} 沒有圓形邊線（孔）")
+
+    selection = bind(bind(doc, module.IModelDoc2).SelectionManager, module.ISelectionMgr)
+
+    def _select(entity: Any, append: bool) -> bool:
+        data = bind(selection.CreateSelectData(), module.ISelectData)
+        data.View = view
+        data.Mark = 0
+        return bool(bind(entity, module.IEntity).Select4(append, data))
+
     warnings: list[str] = []
-    created = False
+    origin_selected = _select(vertices[0], False)
+    holes_selected = sum(1 for edge in circles if _select(edge, True))
+    if not origin_selected:
+        warnings.append("無法選取孔表原點頂點")
+
+    table = None
     try:
-        disp = view.InsertHoleTable3(
-            False,        # useAnchor
+        table = bound_view.InsertHoleTable2(
+            False,          # UseAnchorPoint
             float(x),
             float(y),
-            0,            # anchor
+            1,              # AnchorType：swBOMConfigurationAnchor_TopLeft
+            tag or "A",     # StartValue（第一個孔標籤）
             template or "",
-            tag or "",
-            0,            # config
-            origin_code,  # origin
-            None,         # reserved VARIANT
         )
-        created = disp is not None
     except Exception as exc:  # noqa: BLE001
-        warnings.append(f"InsertHoleTable3 失敗：{getattr(exc, 'args', ['?'])[0]}")
+        warnings.append(f"InsertHoleTable2 失敗：{getattr(exc, 'args', ['?'])[0]}")
 
-    after = _hole_table_count(view)
-    if after <= before and not warnings:
-        warnings.append("InsertHoleTable3 未產生孔表（GetHoleTableCount 未增加）")
+    created = table is not None
+    if created:
+        from tools.table_ops import _register
+
+        _register(doc, view_name, table)
+    elif not warnings:
+        warnings.append(
+            "InsertHoleTable2 未回傳孔表；SW 2024 實測同一視圖已有孔標註"
+            "（add_hole_callouts）時不會建立孔表，請先插入孔表再加孔標註"
+        )
 
     return {
         "file_path": resolved["path"],
         "view": view_name,
-        "hole_tables_before": before,
-        "hole_tables_after": after,
-        "created": created or after > before,
+        "circle_edges": len(circles),
+        "holes_selected": holes_selected,
+        "origin_selected": origin_selected,
+        "created": created,
+        "registered": created,
         "warnings": warnings,
         "source": resolved["source"],
     }
+
+
+def _is_circular_edge(edge: Any) -> bool:
+    module = gen_module()
+    try:
+        curve = bind(bind(edge, module.IEdge).GetCurve(), module.ICurve)
+        return bool(curve.IsCircle())
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def _add_revision_symbol(
@@ -473,13 +522,13 @@ def register_tools(mcp: FastMCP, sw: SWConnection) -> None:
         Args:
             file_path: 工程圖路徑；省略則用作用中文件。
             view_name: 目標視圖名稱（必填）。
-            origin: 原點基準，view 或 sheet。
+            origin: 保留參數（view 或 sheet）；孔表原點固定取視圖第一個可見頂點。
             x, y: 表格位置（公尺）。
             template: 孔表範本路徑（可空）。
-            tag: 孔表標籤。
+            tag: 第一個孔的標籤（StartValue）。
 
         Returns:
-            JSON 字串，含插入前後的孔表數量與警告。
+            JSON 字串，含選取的孔數、是否建立與警告。
         """
         if not view_name:
             raise ToolError("insert_hole_table 需要 view_name")

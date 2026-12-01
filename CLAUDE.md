@@ -140,6 +140,12 @@ Phase 6 補上原設計遺漏的六個草圖修改工具
 | Tier 2 寫入方法在 late-binding 下變屬性或找不到 | 用 `bind(doc, M.IDrawingDoc)` / `bind(view, M.IView)` |
 | `ISldWorks::GetMathUtility` | SW 2024 late-binding 是屬性，不能加 `()` |
 | `InsertMultiJogLeader3` 的 Points | 建立 `IMathPoint` 後用 `bind_varray()` 傳原始 IDispatch 陣列 |
+| `InsertBomTable4/3` 在 IDrawingDoc 找不到 | 只掛在 `IView`；`Configuration` 要傳 `IView.ReferencedConfiguration`，傳 `""` 會得到只有表頭的空 BOM；TopLevelOnly=2 |
+| BOM 排序 | `IBomTableSortData.SetColumnIndex(0, col)` / `SetAscending(0, asc)` / `SortMethod`；列數與 `SaveAsText` 在 `ITableAnnotation` |
+| `InsertModelAnnotations3` 不報錯但尺寸數 0→0 | `ActivateView` 無效；全部視圖用 `AllViews=True`，單一視圖先 `SelectByID2(name, "DRAWINGVIEW")` |
+| `InsertBreakHorizontal/Vertical` 不產生中斷線 | `IView::InsertBreak(orientation, p1, p2, style)`，位置是相對視圖中心的圖紙座標 |
+| `InsertHoleTable3` 不產生孔表 | 先 `IEntity.Select4` 選原點頂點與圓形孔邊（`ISelectData.View` 設視圖），再 `InsertHoleTable2`；同視圖已有孔標註時不建表 |
+| early-bound `INote.GetText` / `GetBalloonInfo` | 是方法；`safe_get` 會取到 bound method，JSON 化失敗，要呼叫取值 |
 
 ### 建模類陷阱（Tier 3 實測，見 `sw_binding.py` / `model_common.py`）
 
@@ -162,6 +168,11 @@ Phase 6 補上原設計遺漏的六個草圖修改工具
 | 建立爆炸步驟的 API 全回 `None` | 建空爆炸視圖；位移用 `explode_demo_by_transform`，並用 `restore_explode_demo` 精確還原 |
 | `IConfiguration::DeleteExplodeStep` | **絕對不要呼叫**，實測卡死超過 5 分鐘 |
 | `GetProcessID` / `GetTitle` / `FirstFeature` / `RevisionNumber` 是**屬性** | 加 `()` 會拋 `'X' object is not callable` |
+| `IMate2::GetMateEntityCount` late-bound 是屬性 | 綁定 `IMate2` 後呼叫，或兩種都接受 |
+| `InsertRefPlane` 約束值 | `swRefPlaneReferenceConstraints_e` 是位元旗標：Parallel=1、Perpendicular=2、Coincident=4、Distance=8、Angle=16 |
+| `InsertReferencePoint` | 類型用 `swRefPointType_e`（FaceCenter=4、Intersection=6）；回傳特徵陣列；特徵型別名是 `RefPoint` |
+| `SketchTrim(0, x, y, 0)` 不修剪 | 先把草圖點轉模型座標再 `SelectByID2("", "SKETCHSEGMENT", …)`；以長度變化判定，成功時仍可能回 False |
+| `IMathPoint::MultiplyTransform` 回傳未初始化值 | 用 `ModelToSketchTransform.ArrayData` 手算座標轉換 |
 
 **Tier 3 的核心規則：建模 API 回 `None` 不等於失敗，一律用特徵數前後差判定**
 （`feature_count()`，或回傳值裡的 `feature_count_before` / `after`）。
@@ -181,6 +192,7 @@ python -X utf8 tools/tier1_verify.py       # Tier 1 六個唯讀 query
 python -X utf8 tools/tier2_verify.py       # Tier 2 暫存工程圖 10 項
 python -X utf8 tools/tier3_verify.py       # Tier 3 建模全鏈 20 項
 python -X utf8 tools/tier4_verify.py       # Tier 4 輸出與資料整合 10 項
+python -X utf8 tools/all_tools_verify.py   # 全部註冊工具逐一驗證（PASS/LIMITED/FAIL/BLOCKED）
 python -X utf8 tools/tier3_verify.py --keep  # 保留暫存檔
 ```
 

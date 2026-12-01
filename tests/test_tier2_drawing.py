@@ -288,17 +288,19 @@ def test_auxiliary_view_rejects_out_of_range_edge(monkeypatch):
     assert any("超出範圍" in w for w in result["warnings"])
 
 
-def test_break_view_uses_one_break_line_and_sets_both_positions(monkeypatch):
+def test_break_view_uses_iview_insert_break_with_view_relative_positions(monkeypatch):
+    """IDrawingDoc::InsertBreak* 在 SW 2024 不產生中斷線；改用 IView::InsertBreak，
+    位置要換算成相對視圖中心。"""
     view = _make_view("Drawing View1")
     doc = _make_doc(views=[view])
     drawing = MagicMock()
     drawing.ActivateView.return_value = True
-    break_line = MagicMock()
-    break_line.SetPosition.return_value = True
     bound_view = MagicMock()
+    bound_view.Position = (0.20, 0.15)
+    bound_view.GetOutline.return_value = (0.10, 0.12, 0.30, 0.18)
     state = {"inserted": False}
-    bound_view.GetBreakLines.side_effect = lambda: [break_line] if state["inserted"] else []
-    drawing.InsertBreakVertical.side_effect = lambda: state.__setitem__("inserted", True)
+    bound_view.GetBreakLines.side_effect = lambda: [MagicMock()] if state["inserted"] else []
+    bound_view.InsertBreak.side_effect = lambda *a: state.__setitem__("inserted", True)
 
     monkeypatch.setattr(views_extra, "resolve_document", lambda *a, **k: _payload(doc))
     monkeypatch.setattr(views_extra, "_drawing_interface", lambda value: drawing)
@@ -308,14 +310,42 @@ def test_break_view_uses_one_break_line_and_sets_both_positions(monkeypatch):
     monkeypatch.setattr(views_extra, "gen_module", lambda: MagicMock())
 
     result = views_extra._create_break_view(
-        None, "vertical", [], [0.015, -0.005], "Drawing View1"
+        None, "vertical", [], [0.22, 0.18], "Drawing View1"
     )
 
-    drawing.InsertBreakVertical.assert_called_once_with()
-    break_line.SetPosition.assert_called_once_with(-0.005, 0.015)
-    drawing.BreakView.assert_called_once_with()
-    assert result["positioned"] is True
+    orientation, first, second, style = bound_view.InsertBreak.call_args.args
+    assert orientation == views_extra.BREAK_ORIENTATIONS["vertical"] == 2
+    assert first == pytest.approx(-0.02)
+    assert second == pytest.approx(0.02)
+    assert style == views_extra.BREAK_STYLE_ZIGZAG
+    drawing.InsertBreakVertical.assert_not_called()
     assert result["view_broken"] is True
+    assert result["warnings"] == []
+
+
+def test_break_view_warns_when_positions_outside_outline(monkeypatch):
+    view = _make_view("Drawing View1")
+    doc = _make_doc(views=[view])
+    drawing = MagicMock()
+    drawing.ActivateView.return_value = True
+    bound_view = MagicMock()
+    bound_view.Position = (0.20, 0.15)
+    bound_view.GetOutline.return_value = (0.10, 0.12, 0.30, 0.18)
+    bound_view.GetBreakLines.return_value = []
+
+    monkeypatch.setattr(views_extra, "resolve_document", lambda *a, **k: _payload(doc))
+    monkeypatch.setattr(views_extra, "_drawing_interface", lambda value: drawing)
+    monkeypatch.setattr(views_extra, "_view_interface", lambda value: bound_view)
+    monkeypatch.setattr(views_extra, "_select_by_id", lambda *a, **k: True)
+    monkeypatch.setattr(views_extra, "bind", lambda obj, interface: obj)
+    monkeypatch.setattr(views_extra, "gen_module", lambda: MagicMock())
+
+    result = views_extra._create_break_view(
+        None, "horizontal", [0.01, 0.02], [], "Drawing View1"
+    )
+
+    assert result["view_broken"] is False
+    assert any("外框" in w for w in result["warnings"])
 
 
 def test_crop_builds_profile_and_calls_crop2_signature(monkeypatch):

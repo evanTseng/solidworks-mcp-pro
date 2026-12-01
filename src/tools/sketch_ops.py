@@ -379,33 +379,105 @@ def _prepare_sketch(file_path: str | None) -> tuple[dict, Any, Any, list[Any]]:
     return resolved, doc, manager, segments
 
 
+#: `swSketchTrimChoice_e`（SW 2024 swconst.tlb）
+SKETCH_TRIM_CLOSEST = 0
+SKETCH_TRIM_ENTITY_POINT = 3
+
+
+def _segment_lengths(segments: list[Any]) -> list[float]:
+    lengths = []
+    for segment in segments:
+        try:
+            lengths.append(round(float(segment.GetLength()), 9))
+        except Exception:  # noqa: BLE001
+            lengths.append(float("nan"))
+    return lengths
+
+
+def _sketch_point_to_model(doc: Any, x_m: float, y_m: float) -> tuple[float, float, float]:
+    """把作用中草圖座標轉成模型座標（SelectByID2 用模型座標）。
+
+    SW 2024 實測：`IMathPoint::MultiplyTransform` 經 COM 回傳未初始化的值，
+    因此直接用 `ModelToSketchTransform.ArrayData` 手算反轉換。
+    ArrayData = [R(3×3, row-major), T(3), scale, …]，模型點以列向量轉換：
+    p_sketch = (p_model · R) · scale + T  →  p_model = ((p_sketch − T) / scale) · Rᵀ。
+    """
+    module = gen_module()
+    try:
+        sketch = bind(sketch_manager(doc).ActiveSketch, module.ISketch)
+        arr = list(bind(sketch.ModelToSketchTransform, module.IMathTransform).ArrayData)
+        rotation = [arr[0:3], arr[3:6], arr[6:9]]
+        translation = arr[9:12]
+        scale = float(arr[12]) or 1.0
+        local = [
+            (x_m - translation[0]) / scale,
+            (y_m - translation[1]) / scale,
+            (0.0 - translation[2]) / scale,
+        ]
+        return tuple(
+            float(sum(local[k] * rotation[i][k] for k in range(3))) for i in range(3)
+        )
+    except Exception:  # noqa: BLE001
+        logger.debug("草圖座標轉換失敗，直接使用草圖座標", exc_info=True)
+        return x_m, y_m, 0.0
+
+
 def _trim_sketch(
     file_path: str | None,
     segment_index: int,
     point: list[float],
     option: int,
 ) -> dict:
+    """修剪草圖圖元。
+
+    SW 2024 實測：
+    - option 0（swSketchTrimClosest）必須先用 `SelectByID2` 在修剪點選取，
+      用 `ISketchSegment` 直接選取不會修剪；成功時 SketchTrim 仍可能回 False。
+    - option 3（swSketchTrimEntityPoint）用 segment_index 選取圖元後修剪到 point。
+    因此以圖元數量或長度變化判定，不看回傳值。
+    """
     if not isinstance(point, (list, tuple)) or len(point) != 2:
         raise SWError("point 必須是 [x, y]（公釐）")
     resolved, doc, manager, segments = _prepare_sketch(file_path)
     before = len(segments)
-    selected = _select_sketch_segments(doc, segments, [segment_index])
-    ok = bool(
-        manager.SketchTrim(
-            int(option), float(point[0]) * MM, float(point[1]) * MM, 0.0
-        )
-    )
-    after = len(_active_sketch_data(doc)[2])
+    lengths_before = _segment_lengths(segments)
+    x_m, y_m = float(point[0]) * MM, float(point[1]) * MM
+    warnings: list[str] = []
+
+    if int(option) == SKETCH_TRIM_CLOSEST:
+        clear_selection(doc)
+        model_point = _sketch_point_to_model(doc, x_m, y_m)
+        ext = bind(model_doc(doc).Extension, gen_module().IModelDocExtension)
+        if not ext.SelectByID2("", "SKETCHSEGMENT", *model_point, False, 0, None, 0):
+            raise SWError(f"在 {list(point)} mm 附近選不到草圖圖元")
+        selected = []
+        selection = "point"
+    else:
+        selected = _select_sketch_segments(doc, segments, [segment_index])
+        selection = "segment_index"
+
+    ok = bool(manager.SketchTrim(int(option), x_m, y_m, 0.0))
+    after_segments = _active_sketch_data(doc)[2]
+    after = len(after_segments)
+    lengths_after = _segment_lengths(after_segments)
+    changed = after != before or lengths_after != lengths_before
+    if not changed:
+        warnings.append("SketchTrim 未改變草圖")
     return {
         "file_path": resolved["path"],
         "source": resolved["source"],
         "operation": "trim_sketch",
+        "option": int(option),
+        "selection": selection,
         "selected_segments": selected,
         "point_mm": [float(point[0]), float(point[1])],
-        "created": ok or after != before,
+        "created": changed,
+        "api_result": ok,
         "segment_count_before": before,
         "segment_count_after": after,
-        "warnings": [] if ok or after != before else ["SketchTrim 未改變草圖"],
+        "segment_lengths_mm_before": [rnd(v / MM, 4) for v in lengths_before],
+        "segment_lengths_mm_after": [rnd(v / MM, 4) for v in lengths_after],
+        "warnings": warnings,
     }
 
 
@@ -661,7 +733,11 @@ def register_tools(mcp: FastMCP, sw: SWConnection) -> None:
         file_path: str | None = None,
         option: int = 0,
     ) -> str:
-        """修剪正在編輯的草圖圖元；point 為修剪位置 [x,y]（mm）。"""
+        """修剪正在編輯的草圖圖元；point 為修剪位置 [x,y]（mm，草圖座標）。
+
+        option 0（預設，最近）：修剪 point 附近的圖元，segment_index 不使用。
+        option 3（圖元到點）：把 segment_index 指定的圖元修剪到 point。
+        """
         result = await _dispatch(_trim_sketch, file_path, segment_index, point, option)
         return json.dumps(result, ensure_ascii=False)
 

@@ -163,3 +163,22 @@ def test_save_as_pdf_rejects_non_drawing(monkeypatch, tmp_path):
     )
     with pytest.raises(export_module.SWError, match="僅適用於工程圖"):
         export_module._save_as_pdf(str(tmp_path / "bad.pdf"))
+
+
+def test_ensure_shaded_sets_shaded_with_edges_view_mode(monkeypatch):
+    """swViewDisplayMode_e: 2 是移除隱藏線，5 才是著色+邊線（SW 2024 swconst.tlb）。"""
+    bound = MagicMock()
+    model_view = MagicMock()
+    monkeypatch.setattr(export_module, "gen_module", lambda: MagicMock())
+    monkeypatch.setattr(
+        export_module,
+        "bind",
+        lambda obj, interface: model_view if obj is bound.ActiveView else bound,
+    )
+
+    assert export_module._ensure_shaded(MagicMock()) is bound
+    assert model_view.DisplayMode == export_module.SW_VIEW_DISPLAY_SHADED_WITH_EDGES == 5
+
+    model_view.DisplayMode = 0
+    export_module._ensure_shaded(MagicMock(), arr=[1.0] * 16)
+    assert model_view.DisplayMode == 5

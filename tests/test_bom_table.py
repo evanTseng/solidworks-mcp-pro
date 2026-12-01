@@ -14,6 +14,24 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+@pytest.fixture(autouse=True)
+def _early_binding_passthrough():
+    """InsertBomTable4 掛在 IView；測試中 bind() 原樣回傳 mock 視圖。"""
+    from tools import table_ops
+
+    table_ops._REGISTRY.clear()
+    with patch("tools.annotation.gen_module"), patch(
+        "tools.annotation.bind", side_effect=lambda obj, iface: obj
+    ):
+        yield
+    table_ops._REGISTRY.clear()
+
+
+def _view(drawing):
+    """取出 mock 特徵樹中的視圖物件（InsertBomTable4 的呼叫對象）。"""
+    return drawing.FirstFeature.GetFirstSubFeature.GetSpecificFeature2.return_value
+
+
 def _make_mock_com(**kwargs):
     """建立模擬 COM 物件的 mock（有 _oleobj_ 屬性）。"""
     m = MagicMock(**kwargs)
@@ -53,7 +71,8 @@ def test_insert_bom_table_success():
     """happy path：插入 BOM 表成功，mm→m 換算正確。"""
     drawing = _make_mock_drawing_with_assembly_view("工程視圖1")
     bom_table = _make_mock_com(Name="Bill of Materials1")
-    drawing.InsertBomTable4.return_value = bom_table
+    _view(drawing).InsertBomTable4.return_value = bom_table
+    _view(drawing).ReferencedConfiguration = "預設"
 
     with patch("tools.annotation.SWConnection") as MockSW:
         inst = MockSW.get_instance.return_value
@@ -67,12 +86,18 @@ def test_insert_bom_table_success():
     assert result["table_name"] == "Bill of Materials1"
 
     # 驗證 mm→m 換算（250 → 0.25, 180 → 0.18）
-    call_args = drawing.InsertBomTable4.call_args[0]
+    call_args = _view(drawing).InsertBomTable4.call_args[0]
     assert call_args[1] == pytest.approx(0.25)
     assert call_args[2] == pytest.approx(0.18)
-    # BomType = swBomTable_TopLevelOnly = 1
-    assert call_args[4] == 1
-    assert call_args[5] == ""   # ConfigName: 用 view 現有 config
+    # AnchorType = swBOMConfigurationAnchor_TopLeft = 1
+    assert call_args[3] == 1
+    # BomType = swBomType_TopLevelOnly = 2（SW 2024 swconst.tlb；1 是 PartsOnly）
+    assert call_args[4] == 2
+    # 10 參數簽章：Hidden / IndentedNumberingType / DetailedCutList
+    assert call_args[7:] == (False, 0, False)
+    # Configuration：SW 2024 傳空字串會產生只有表頭的 BOM，必須用視圖參考組態
+    assert call_args[5] == "預設"
+    assert result["configuration"] == "預設"
     assert call_args[6] == ""   # TableTemplate: 用 SW 內建範本（R3）
 
 
@@ -127,9 +152,9 @@ def test_view_not_assembly_raises():
 def test_fallback_to_v3():
     """InsertBomTable4 失敗時退化到 InsertBomTable3。"""
     drawing = _make_mock_drawing_with_assembly_view("工程視圖1")
-    drawing.InsertBomTable4.side_effect = Exception("VARIANT byref failed")
+    _view(drawing).InsertBomTable4.side_effect = Exception("VARIANT byref failed")
     bom_table = _make_mock_com(Name="Bill of Materials1")
-    drawing.InsertBomTable3.return_value = bom_table
+    _view(drawing).InsertBomTable3.return_value = bom_table
 
     with patch("tools.annotation.SWConnection") as MockSW:
         inst = MockSW.get_instance.return_value
@@ -139,15 +164,15 @@ def test_fallback_to_v3():
 
     assert result["status"] == "done"
     assert result["table_name"] == "Bill of Materials1"
-    drawing.InsertBomTable3.assert_called_once()
+    _view(drawing).InsertBomTable3.assert_called_once()
 
 
 def test_v4_returns_none_fallback_to_v3():
     """InsertBomTable4 回 None（不拋例外）時退化到 InsertBomTable3。"""
     drawing = _make_mock_drawing_with_assembly_view("工程視圖1")
-    drawing.InsertBomTable4.return_value = None
+    _view(drawing).InsertBomTable4.return_value = None
     bom_table = _make_mock_com(Name="Bill of Materials1")
-    drawing.InsertBomTable3.return_value = bom_table
+    _view(drawing).InsertBomTable3.return_value = bom_table
 
     with patch("tools.annotation.SWConnection") as MockSW:
         inst = MockSW.get_instance.return_value
@@ -157,16 +182,16 @@ def test_v4_returns_none_fallback_to_v3():
 
     assert result["status"] == "done"
     assert result["table_name"] == "Bill of Materials1"
-    drawing.InsertBomTable4.assert_called_once()
-    drawing.InsertBomTable3.assert_called_once()
+    _view(drawing).InsertBomTable4.assert_called_once()
+    _view(drawing).InsertBomTable3.assert_called_once()
 
 
 def test_both_versions_fail_raises():
     """v4 與 v3 都失敗 → SWError。"""
     from errors import SWError
     drawing = _make_mock_drawing_with_assembly_view("工程視圖1")
-    drawing.InsertBomTable4.return_value = None
-    drawing.InsertBomTable3.return_value = None
+    _view(drawing).InsertBomTable4.return_value = None
+    _view(drawing).InsertBomTable3.return_value = None
 
     with patch("tools.annotation.SWConnection") as MockSW:
         inst = MockSW.get_instance.return_value
@@ -180,7 +205,7 @@ def test_drawing_name_provided():
     """傳入 drawing_name 時呼叫 ActivateDoc2。"""
     drawing = _make_mock_drawing_with_assembly_view("工程視圖1")
     bom_table = _make_mock_com(Name="Bill of Materials1")
-    drawing.InsertBomTable4.return_value = bom_table
+    _view(drawing).InsertBomTable4.return_value = bom_table
     app = _make_mock_com(ActiveDoc=drawing)
 
     with patch("tools.annotation.SWConnection") as MockSW:
@@ -196,7 +221,7 @@ def test_drawing_name_omitted_skips_activate():
     """drawing_name=None 時不呼叫 ActivateDoc2。"""
     drawing = _make_mock_drawing_with_assembly_view("工程視圖1")
     bom_table = _make_mock_com(Name="Bill of Materials1")
-    drawing.InsertBomTable4.return_value = bom_table
+    _view(drawing).InsertBomTable4.return_value = bom_table
     app = _make_mock_com(ActiveDoc=drawing)
 
     with patch("tools.annotation.SWConnection") as MockSW:
@@ -212,7 +237,7 @@ def test_mm_to_meters_conversion_boundary():
     """邊界值（0,0）與一般值（300.5）換算正確。"""
     drawing = _make_mock_drawing_with_assembly_view("工程視圖1")
     bom_table = _make_mock_com(Name="Bill of Materials1")
-    drawing.InsertBomTable4.return_value = bom_table
+    _view(drawing).InsertBomTable4.return_value = bom_table
 
     with patch("tools.annotation.SWConnection") as MockSW:
         inst = MockSW.get_instance.return_value
@@ -221,10 +246,29 @@ def test_mm_to_meters_conversion_boundary():
         _insert_bom_table("工程視圖1", 0.0, 0.0, None)
         _insert_bom_table("工程視圖1", 300.5, 420.25, None)
 
-    calls = drawing.InsertBomTable4.call_args_list
+    calls = _view(drawing).InsertBomTable4.call_args_list
     # 第一次：0,0
     assert calls[0][0][1] == pytest.approx(0.0)
     assert calls[0][0][2] == pytest.approx(0.0)
     # 第二次：0.3005, 0.42025
     assert calls[1][0][1] == pytest.approx(0.3005)
     assert calls[1][0][2] == pytest.approx(0.42025)
+
+
+def test_inserted_bom_is_registered_for_table_tools():
+    """插入的 BOM 要登記，list_tables / sort_bom_table 才找得到。"""
+    from tools import table_ops
+
+    drawing = _make_mock_drawing_with_assembly_view("工程視圖1")
+    drawing.GetPathName = "C:/tmp/asm.slddrw"
+    bom_table = _make_mock_com(Name="Bill of Materials1")
+    _view(drawing).InsertBomTable4.return_value = bom_table
+
+    with patch("tools.annotation.SWConnection") as MockSW:
+        inst = MockSW.get_instance.return_value
+        inst.get_app.return_value = _make_mock_com(ActiveDoc=drawing)
+        result = _insert_bom_table("工程視圖1", 250, 180, None)
+
+    assert result["registered"] is True
+    registered = table_ops._REGISTRY[table_ops._key("C:/tmp/asm.slddrw")]
+    assert registered == [("工程視圖1", bom_table)]

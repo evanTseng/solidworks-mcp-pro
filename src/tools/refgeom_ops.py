@@ -50,29 +50,33 @@ logger = logging.getLogger(__name__)
 
 REFGEOM_TIMEOUT = 120
 
-#: `swRefPlaneReferenceConstraints_e`：InsertRefPlane 的約束型別
+#: `swRefPlaneReferenceConstraints_e`（SW 2024 swconst.tlb 實測，是位元旗標）
 REF_PLANE_CONSTRAINTS = {
     "none": 0,
-    "distance": 1,      # 與參考面的距離（公尺）
-    "angle": 2,         # 與參考面的角度（弧度）
-    "coincident": 3,    # 重合
-    "parallel": 4,      # 平行
-    "perpendicular": 5, # 垂直
-    "tangent": 6,       # 相切
-    "projected": 7,     # 投影
-    "midplane": 8,      # 中面
+    "parallel": 1,        # 平行
+    "perpendicular": 2,   # 垂直
+    "coincident": 4,      # 重合
+    "distance": 8,        # 與參考的距離（公尺）
+    "angle": 16,          # 與參考的角度（弧度）
+    "tangent": 32,        # 相切
+    "projected": 64,      # 投影
+    "midplane": 128,      # 中面
 }
 
-#: `swRefPointCreationType_e`：參考點類型
+#: `swRefPointType_e`（SW 2024 swconst.tlb 實測）
 REF_POINT_TYPES = {
-    "arc_center": 0,
-    "face_center": 1,
-    "curve_projection": 2,
-    "intersection": 3,
-    "along_curve": 4,
-    "vertex": 5,
-    "point": 6,
+    "along_curve": 2,       # swRefPointAlongCurve
+    "arc_center": 3,        # swRefPointCenterEdge
+    "face_center": 4,       # swRefPointFaceCenter
+    "projection": 5,        # swRefPointFaceVertexProjection
+    "curve_projection": 5,  # 舊名稱，同 projection
+    "intersection": 6,      # swRefPointIntersection
+    "point": 7,             # swRefPointSketchPoint
+    "sketch_point": 7,
 }
+
+#: 參考點在特徵樹中的型別名稱（`IFeature::GetTypeName2`）
+REF_POINT_TYPE_NAME = "RefPoint"
 
 #: `swRefPointAlongCurveType_e`
 REF_POINT_ALONG = {
@@ -353,26 +357,31 @@ def _ref_point(
             f"可用：{', '.join(sorted(REF_POINT_ALONG))}"
         )
 
-    before = _count_refgeom(doc, "Reference")
+    before = _count_refgeom(doc, REF_POINT_TYPE_NAME)
     fm = feature_manager(doc)
-    feature = fm.InsertReferencePoint(
+    raw = fm.InsertReferencePoint(
         REF_POINT_TYPES[key],
         REF_POINT_ALONG[along_key],
         float(distance) * MM if distance is not None else 0.0,
         max(1, int(count or 1)),
     )
+    # InsertReferencePoint 回傳「參考點特徵陣列」，不是單一特徵
+    points = [item for item in (raw if isinstance(raw, (list, tuple)) else [raw]) if item is not None]
+    after = _count_refgeom(doc, REF_POINT_TYPE_NAME)
+    created = after > before
 
     return {
         "file_path": resolved["path"],
         "source": resolved["source"],
         "operation": "ref_point",
-        "created": feature is not None,
-        "feature": feature_name(feature),
+        "created": created,
+        "feature": feature_name(points[0]) if points else None,
+        "features": [feature_name(item) for item in points],
         "point_type": key,
         "reference_count_before": before,
-        "reference_count_after": _count_refgeom(doc, "Reference"),
-        "warnings": [] if feature is not None else [
-            f"InsertReferencePoint 回傳 None：{key} 類型需要先選取對應幾何"
+        "reference_count_after": after,
+        "warnings": [] if created else [
+            f"InsertReferencePoint 未新增參考點：{key} 類型需要先選取對應幾何"
         ],
     }
 
@@ -421,7 +430,7 @@ def _list_refgeom(file_path: str | None) -> dict:
     categories = {
         "RefPlane": "plane",
         "RefAxis": "axis",
-        "Reference": "point",
+        REF_POINT_TYPE_NAME: "point",
         "CoordSys": "coordinate_system",
     }
     items = []
@@ -557,8 +566,8 @@ def register_tools(mcp: FastMCP, sw: SWConnection) -> None:
 
         Args:
             file_path: 零件路徑；省略則用作用中文件。
-            point_type: "face_center"/"arc_center"/"vertex"/"intersection"/
-                "along_curve"/"curve_projection"/"point"。
+            point_type: "face_center"/"arc_center"/"intersection"/"along_curve"/
+                "projection"（舊名 curve_projection）/"point"（草圖點）。
             along_curve_type: along_curve 類型的定位方式
                 （"distance"/"percent"/"even"）。
             distance: 定位距離（公釐）。

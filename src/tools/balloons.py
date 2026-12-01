@@ -283,12 +283,26 @@ def _add_stacked_balloon(
         "notes_before": before,
         "notes_after": after,
         "created": created,
-        "note_text": safe_get(created_note, "GetText", default=None)
-        if created_note is not None
-        else None,
+        "note_text": _read(created_note, "GetText"),
         "warnings": warnings,
         "source": resolved["source"],
     }
+
+
+def _read(obj: Any, name: str, default: Any = None) -> Any:
+    """讀取成員值；early-bound `INote.GetText` 等是方法，要呼叫才拿得到值。
+
+    直接 `safe_get` 會拿到 bound method，`json.dumps` 隨即失敗。
+    """
+    if obj is None:
+        return default
+    value = safe_get(obj, name, default=default)
+    if callable(value):
+        try:
+            value = value()
+        except Exception:  # noqa: BLE001
+            return default
+    return value
 
 
 def _balloon_notes(view: Any) -> list[Any]:
@@ -343,13 +357,11 @@ def _edit_balloon_properties(
     if text:
         try:
             note.SetText(str(text))
-            changes["text"] = safe_get(note, "GetText", default=None)
+            changes["text"] = _read(note, "GetText")
         except Exception as exc:  # noqa: BLE001
             warnings.append(f"SetText 失敗：{getattr(exc, 'args', ['?'])[0]}")
 
-    before = safe_get(note, "GetBalloonInfo", default=None)
-    if callable(before):
-        before = note.GetBalloonInfo()
+    before = _read(note, "GetBalloonInfo")
     if style or size:
         try:
             raw_options = note.GetBalloonOptions()
@@ -392,10 +404,10 @@ def _list_balloons(file_path: str | None, view_name: str | None = None) -> dict:
         for index, note in enumerate(_balloon_notes(view)):
             items.append(
                 {
-                    "view": safe_get(view, "Name", default=None),
+                    "view": _read(view, "Name"),
                     "index": index,
-                    "text": safe_get(note, "GetText", default=None),
-                    "info": to_list(safe_get(note, "GetBalloonInfo", default=None)),
+                    "text": _read(note, "GetText"),
+                    "info": to_list(_read(note, "GetBalloonInfo")),
                 }
             )
     if not items:

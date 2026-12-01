@@ -122,7 +122,7 @@ _Generated from source on 2026-12-01; 100 tools._
 
 ### `add_dimension`
 
-Source: `src/tools/annotation.py:99`
+Source: `src/tools/annotation.py:100`
 
 ```python
 add_dimension(view_name: str, edge1: dict, edge2: dict | None = None, dimension_type: str = 'linear', text_position: dict | None = None) -> str
@@ -138,7 +138,7 @@ text_position: {"x": float, "y": float}（mm）— 尺寸文字位置，選填�
 
 ### `auto_add_reference_dimensions`
 
-Source: `src/tools/annotation.py:144`
+Source: `src/tools/annotation.py:145`
 
 ```python
 auto_add_reference_dimensions(view_name: str | None = None, phase: str = 'all', offset_mm: float = 15.0) -> str
@@ -152,7 +152,7 @@ offset_mm: 尺寸文字偏移量（mm）。
 
 ### `insert_balloon`
 
-Source: `src/tools/annotation.py:165`
+Source: `src/tools/annotation.py:166`
 
 ```python
 insert_balloon(view_name: str, component: str | None = None, style: str = 'circular', auto_layout: bool = True) -> str
@@ -169,7 +169,7 @@ COM 退化路徑或讀取失敗時以 warnings 欄位告知。
 
 ### `insert_bom_table`
 
-Source: `src/tools/annotation.py:191`
+Source: `src/tools/annotation.py:192`
 
 ```python
 insert_bom_table(view_name: str, x: float, y: float, drawing_name: str | None = None) -> str
@@ -183,7 +183,7 @@ drawing_name: 目標 drawing，省略則用 active doc。
 
 ### `insert_model_dimensions`
 
-Source: `src/tools/annotation.py:63`
+Source: `src/tools/annotation.py:64`
 
 ```python
 insert_model_dimensions(view_name: str | None = None, dimension_type: str = 'all') -> str
@@ -195,7 +195,7 @@ dimension_type: 篩選類型 all/marked/reference，預設 all。
 
 ### `probe_drawing_edges`
 
-Source: `src/tools/annotation.py:83`
+Source: `src/tools/annotation.py:84`
 
 ```python
 probe_drawing_edges(view_name: str | None = None) -> str
@@ -318,7 +318,7 @@ source_doc: 來源 part/assembly 文件路徑。
 
 ### `capture_drawing`
 
-Source: `src/tools/export.py:75`
+Source: `src/tools/export.py:80`
 
 ```python
 capture_drawing(resolution: str = 'low') -> str
@@ -330,7 +330,7 @@ resolution: low（800px）/ high（2000px）。
 
 ### `capture_view`
 
-Source: `src/tools/export.py:111`
+Source: `src/tools/export.py:116`
 
 ```python
 capture_view(views: list[str] | None = None, doc_name: str | None = None, resolution: str = 'low', orientation: dict | None = None) -> str
@@ -347,7 +347,7 @@ resolution: low（800px）/ high（2000px）。
 
 ### `capture_view_oriented`
 
-Source: `src/tools/export.py:138`
+Source: `src/tools/export.py:143`
 
 ```python
 capture_view_oriented(doc_name: str | None = None, pitch_deg: float = 22.0, yaw_deg: float = -35.0, roll_deg: float = 0.0, view: str = 'front', resolution: str = 'high') -> str
@@ -364,7 +364,7 @@ view: 最後套用的標準視角，通常用 front（相機已在該方向）�
 
 ### `probe_display_api`
 
-Source: `src/tools/export.py:270`
+Source: `src/tools/export.py:274`
 
 ```python
 probe_display_api() -> str
@@ -378,7 +378,7 @@ probe_display_api() -> str
 
 ### `save_as_pdf`
 
-Source: `src/tools/export.py:91`
+Source: `src/tools/export.py:96`
 
 ```python
 save_as_pdf(output_path: str | None = None) -> str
@@ -389,7 +389,7 @@ output_path: 輸出路徑，預設存到 SMB 共享資料夾。
 
 ### `save_drawing`
 
-Source: `src/tools/export.py:101`
+Source: `src/tools/export.py:106`
 
 ```python
 save_drawing(file_path: str | None = None) -> str
@@ -587,7 +587,7 @@ Args:
 
 ### `add_stacked_balloon`
 
-Source: `src/tools/balloons.py:439`
+Source: `src/tools/balloons.py:451`
 
 ```python
 add_stacked_balloon(file_path: str | None = None, view_name: str = '', edge_indices: list[int] | None = None, style: str = 'circular', size: str = '2char', upper_text: str = '', lower_text: str = '', balloons_per_line: int = 3, show_quantity: bool = False) -> str
@@ -611,7 +611,7 @@ Returns:
 
 ### `edit_balloon_properties`
 
-Source: `src/tools/balloons.py:484`
+Source: `src/tools/balloons.py:496`
 
 ```python
 edit_balloon_properties(file_path: str | None = None, view_name: str = '', balloon_index: int = 0, text: str = '', style: str = '', size: str = '') -> str
@@ -632,7 +632,7 @@ Returns:
 
 ### `list_balloons`
 
-Source: `src/tools/balloons.py:423`
+Source: `src/tools/balloons.py:435`
 
 ```python
 list_balloons(file_path: str | None = None, view_name: str | None = None) -> str
@@ -649,7 +649,7 @@ Returns:
 
 ### `add_hole_callouts`
 
-Source: `src/tools/notes.py:436`
+Source: `src/tools/notes.py:485`
 
 ```python
 add_hole_callouts(file_path: str | None = None, view_name: str | None = None, edge_indices: list[int] | None = None, max_callouts: int = 20) -> str
@@ -668,7 +668,7 @@ Returns:
 
 ### `add_multi_jog_leader`
 
-Source: `src/tools/notes.py:554`
+Source: `src/tools/notes.py:603`
 
 ```python
 add_multi_jog_leader(file_path: str | None = None, view_name: str | None = None, points: list[list[float]] | None = None) -> str
@@ -686,7 +686,7 @@ Returns:
 
 ### `add_note`
 
-Source: `src/tools/notes.py:522`
+Source: `src/tools/notes.py:571`
 
 ```python
 add_note(file_path: str | None = None, text: str = '', x: float = 0.1, y: float = 0.1, z: float = 0.0, angle: float = 0.0, attach_to_edge: bool = False, view_name: str | None = None) -> str
@@ -707,7 +707,7 @@ Returns:
 
 ### `add_revision_symbol`
 
-Source: `src/tools/notes.py:493`
+Source: `src/tools/notes.py:542`
 
 ```python
 add_revision_symbol(file_path: str | None = None, view_name: str | None = None, count: int = 1, x: float = 0.1, y: float = 0.1, spacing: float = 0.02) -> str
@@ -727,7 +727,7 @@ Returns:
 
 ### `insert_hole_table`
 
-Source: `src/tools/notes.py:462`
+Source: `src/tools/notes.py:511`
 
 ```python
 insert_hole_table(file_path: str | None = None, view_name: str | None = None, origin: str = 'view', x: float = 0.0, y: float = 0.0, template: str = '', tag: str = 'A') -> str
@@ -738,13 +738,13 @@ insert_hole_table(file_path: str | None = None, view_name: str | None = None, or
 Args:
     file_path: 工程圖路徑；省略則用作用中文件。
     view_name: 目標視圖名稱（必填）。
-    origin: 原點基準，view 或 sheet。
+    origin: 保留參數（view 或 sheet）；孔表原點固定取視圖第一個可見頂點。
     x, y: 表格位置（公尺）。
     template: 孔表範本路徑（可空）。
-    tag: 孔表標籤。
+    tag: 第一個孔的標籤（StartValue）。
 
 Returns:
-    JSON 字串，含插入前後的孔表數量與警告。
+    JSON 字串，含選取的孔數、是否建立與警告。
 
 ### `set_sheet_properties`
 
@@ -850,7 +850,7 @@ Returns:
 
 ### `export_table`
 
-Source: `src/tools/table_ops.py:402`
+Source: `src/tools/table_ops.py:440`
 
 ```python
 export_table(file_path: str | None = None, output_path: str = '', export_format: str = 'excel', table_index: int = 0, overwrite: bool = True, separator: str = '\t') -> str
@@ -871,7 +871,7 @@ Returns:
 
 ### `insert_general_table`
 
-Source: `src/tools/table_ops.py:362`
+Source: `src/tools/table_ops.py:400`
 
 ```python
 insert_general_table(file_path: str | None = None, x: float = 0.2, y: float = 0.2, rows: int = 3, columns: int = 3, template: str = '', title: str = '') -> str
@@ -896,7 +896,7 @@ Returns:
 
 ### `list_tables`
 
-Source: `src/tools/table_ops.py:349`
+Source: `src/tools/table_ops.py:387`
 
 ```python
 list_tables(file_path: str | None = None) -> str
@@ -912,7 +912,7 @@ Returns:
 
 ### `sort_bom_table`
 
-Source: `src/tools/table_ops.py:438`
+Source: `src/tools/table_ops.py:476`
 
 ```python
 sort_bom_table(file_path: str | None = None, table_index: int = 0, column_index: int = 0, ascending: bool = True, sort_method: str = 'numeric') -> str
@@ -932,7 +932,7 @@ Returns:
 
 ### `create_auxiliary_view`
 
-Source: `src/tools/views_extra.py:574`
+Source: `src/tools/views_extra.py:579`
 
 ```python
 create_auxiliary_view(file_path: str | None = None, reference_view: str | None = None, edge_index: int = 0, x: float = 0.3, y: float = 0.3, z: float = 0.0, label: str = '', flip: bool = False, edge_count: int = 3) -> str
@@ -959,7 +959,7 @@ Returns:
 
 ### `create_break_out_section`
 
-Source: `src/tools/views_extra.py:684`
+Source: `src/tools/views_extra.py:691`
 
 ```python
 create_break_out_section(file_path: str | None = None, view_name: str = '', depth: float = 0.02, profile_points: list[list[float]] | None = None) -> str
@@ -980,7 +980,7 @@ Returns:
 
 ### `create_break_view`
 
-Source: `src/tools/views_extra.py:620`
+Source: `src/tools/views_extra.py:625`
 
 ```python
 create_break_view(file_path: str | None = None, view_name: str | None = None, direction: str = 'horizontal', horizontal_positions: list[float] | None = None, vertical_positions: list[float] | None = None) -> str
@@ -992,15 +992,17 @@ Args:
     file_path: 工程圖路徑；省略則用作用中文件。
     view_name: 要建立中斷的視圖；省略則使用第一個模型視圖。
     direction: horizontal 或 vertical。
-    horizontal_positions: 兩條水平中斷線的 Y 位置（公尺）。
-    vertical_positions: 兩條垂直中斷線的 X 位置（公尺）。
+    horizontal_positions: 兩條水平中斷線的 Y 位置（公尺，圖紙絕對座標，
+        需在視圖外框內；兩線之間的區段會被移除）。
+    vertical_positions: 兩條垂直中斷線的 X 位置（公尺，圖紙絕對座標，
+        需在視圖外框內）。
 
 Returns:
     JSON 字串，含插入的中斷線數、是否裁切成功與警告。
 
 ### `crop_view`
 
-Source: `src/tools/views_extra.py:651`
+Source: `src/tools/views_extra.py:658`
 
 ```python
 crop_view(file_path: str | None = None, view_name: str = '', crop_type: int = 0, use_outline: bool = True, profile_points: list[list[float]] | None = None) -> str
@@ -1020,7 +1022,7 @@ Returns:
 
 ### `list_views_detail`
 
-Source: `src/tools/views_extra.py:558`
+Source: `src/tools/views_extra.py:563`
 
 ```python
 list_views_detail(file_path: str | None = None, sheet_name: str | None = None) -> str
@@ -1504,7 +1506,7 @@ Returns:
 
 ### `insert_axis`
 
-Source: `src/tools/refgeom_ops.py:528`
+Source: `src/tools/refgeom_ops.py:537`
 
 ```python
 insert_axis(file_path: str | None = None, references: list[str] | None = None, auto_size: bool = True) -> str
@@ -1523,7 +1525,7 @@ Returns:
 
 ### `insert_coordinate_system`
 
-Source: `src/tools/refgeom_ops.py:583`
+Source: `src/tools/refgeom_ops.py:592`
 
 ```python
 insert_coordinate_system(file_path: str | None = None, origin: str | None = None, flip_x: bool = False, flip_y: bool = False, flip_z: bool = False) -> str
@@ -1543,7 +1545,7 @@ Returns:
 
 ### `insert_ref_plane`
 
-Source: `src/tools/refgeom_ops.py:507`
+Source: `src/tools/refgeom_ops.py:516`
 
 ```python
 insert_ref_plane(file_path: str | None = None, references: list[str] | None = None, distances: list[float] | None = None, angle: float | None = None) -> str
@@ -1562,7 +1564,7 @@ Returns:
 
 ### `insert_ref_plane_angle`
 
-Source: `src/tools/refgeom_ops.py:482`
+Source: `src/tools/refgeom_ops.py:491`
 
 ```python
 insert_ref_plane_angle(file_path: str | None = None, base_plane: str = 'front', angle: float = 30.0, edge_or_axis: str | None = None, reverse: bool = False) -> str
@@ -1582,7 +1584,7 @@ Returns:
 
 ### `insert_ref_plane_offset`
 
-Source: `src/tools/refgeom_ops.py:461`
+Source: `src/tools/refgeom_ops.py:470`
 
 ```python
 insert_ref_plane_offset(file_path: str | None = None, base_plane: str = 'front', distance: float = 50.0, reverse: bool = False) -> str
@@ -1601,7 +1603,7 @@ Returns:
 
 ### `insert_ref_point`
 
-Source: `src/tools/refgeom_ops.py:548`
+Source: `src/tools/refgeom_ops.py:557`
 
 ```python
 insert_ref_point(file_path: str | None = None, point_type: str = 'face_center', along_curve_type: str | None = 'distance', distance: float | None = None, count: int = 1, references: list[str] | None = None) -> str
@@ -1611,8 +1613,8 @@ insert_ref_point(file_path: str | None = None, point_type: str = 'face_center', 
 
 Args:
     file_path: 零件路徑；省略則用作用中文件。
-    point_type: "face_center"/"arc_center"/"vertex"/"intersection"/
-        "along_curve"/"curve_projection"/"point"。
+    point_type: "face_center"/"arc_center"/"intersection"/"along_curve"/
+        "projection"（舊名 curve_projection）/"point"（草圖點）。
     along_curve_type: along_curve 類型的定位方式
         （"distance"/"percent"/"even"）。
     distance: 定位距離（公釐）。
@@ -1624,7 +1626,7 @@ Returns:
 
 ### `list_reference_geometry`
 
-Source: `src/tools/refgeom_ops.py:608`
+Source: `src/tools/refgeom_ops.py:617`
 
 ```python
 list_reference_geometry(file_path: str | None = None) -> str
@@ -1634,7 +1636,7 @@ list_reference_geometry(file_path: str | None = None) -> str
 
 ### `convert_sketch_entities`
 
-Source: `src/tools/sketch_ops.py:730`
+Source: `src/tools/sketch_ops.py:806`
 
 ```python
 convert_sketch_entities(edge_indices: list[int], file_path: str | None = None, chain: bool = False, inner_loops: bool = False) -> str
@@ -1644,7 +1646,7 @@ convert_sketch_entities(edge_indices: list[int], file_path: str | None = None, c
 
 ### `create_sketch`
 
-Source: `src/tools/sketch_ops.py:634`
+Source: `src/tools/sketch_ops.py:706`
 
 ```python
 create_sketch(plane: str = '前基準面', file_path: str | None = None) -> str
@@ -1656,7 +1658,7 @@ create_sketch(plane: str = '前基準面', file_path: str | None = None) -> str
 
 ### `finish_sketch`
 
-Source: `src/tools/sketch_ops.py:646`
+Source: `src/tools/sketch_ops.py:718`
 
 ```python
 finish_sketch(file_path: str | None = None) -> str
@@ -1666,7 +1668,7 @@ finish_sketch(file_path: str | None = None) -> str
 
 ### `fully_define_sketch`
 
-Source: `src/tools/sketch_ops.py:747`
+Source: `src/tools/sketch_ops.py:823`
 
 ```python
 fully_define_sketch(file_path: str | None = None, use_relations: bool = True, relations_to_apply: int = 0, use_dimensions: bool = True) -> str
@@ -1676,7 +1678,7 @@ fully_define_sketch(file_path: str | None = None, use_relations: bool = True, re
 
 ### `list_sketches`
 
-Source: `src/tools/sketch_ops.py:652`
+Source: `src/tools/sketch_ops.py:724`
 
 ```python
 list_sketches(file_path: str | None = None) -> str
@@ -1686,7 +1688,7 @@ list_sketches(file_path: str | None = None) -> str
 
 ### `model_sketch`
 
-Source: `src/tools/sketch_ops.py:593`
+Source: `src/tools/sketch_ops.py:665`
 
 ```python
 model_sketch(file_path: str | None = None, plane: str | None = None, rectangles: list[list[float]] | None = None, lines: list[list[float]] | None = None, circles: list[list[float]] | None = None, centerlines: list[list[float]] | None = None, polygon: list[list[float]] | None = None, finish: bool = True) -> str
@@ -1711,7 +1713,7 @@ Returns:
 
 ### `offset_sketch`
 
-Source: `src/tools/sketch_ops.py:669`
+Source: `src/tools/sketch_ops.py:745`
 
 ```python
 offset_sketch(segment_indices: list[int], distance: float, file_path: str | None = None, both_directions: bool = False, chain: bool = True, cap_ends: int = 0, construction: int = 0, add_dimensions: bool = False) -> str
@@ -1721,7 +1723,7 @@ offset_sketch(segment_indices: list[int], distance: float, file_path: str | None
 
 ### `sketch_chamfer`
 
-Source: `src/tools/sketch_ops.py:711`
+Source: `src/tools/sketch_ops.py:787`
 
 ```python
 sketch_chamfer(segment_indices: list[int], distance: float, file_path: str | None = None, other_distance: float | None = None, chamfer_type: int = 0) -> str
@@ -1731,7 +1733,7 @@ sketch_chamfer(segment_indices: list[int], distance: float, file_path: str | Non
 
 ### `sketch_fillet`
 
-Source: `src/tools/sketch_ops.py:694`
+Source: `src/tools/sketch_ops.py:770`
 
 ```python
 sketch_fillet(segment_indices: list[int], radius: float, file_path: str | None = None, constrained_corners: int = 0) -> str
@@ -1741,13 +1743,16 @@ sketch_fillet(segment_indices: list[int], radius: float, file_path: str | None =
 
 ### `trim_sketch`
 
-Source: `src/tools/sketch_ops.py:658`
+Source: `src/tools/sketch_ops.py:730`
 
 ```python
 trim_sketch(segment_index: int, point: list[float], file_path: str | None = None, option: int = 0) -> str
 ```
 
-修剪正在編輯的草圖圖元；point 為修剪位置 [x,y]（mm）。
+修剪正在編輯的草圖圖元；point 為修剪位置 [x,y]（mm，草圖座標）。
+
+option 0（預設，最近）：修剪 point 附近的圖元，segment_index 不使用。
+option 3（圖元到點）：把 segment_index 指定的圖元修剪到 point。
 
 
 ## Tier 4 — Output and integration
