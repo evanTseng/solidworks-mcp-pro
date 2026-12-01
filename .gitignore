@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.coverage
+.coverage.*
+htmlcov/
+coverage.json
+logs/
+.pytest_cache/
+.venv/
+venv/
+
+# Environment
+.env
+
+# Throwaway probe scripts
+_t/
+
+# Wheels (offline install)
+wheels/
+
+# IDE
+.vscode/
+.idea/
+
+# SolidWorks temp
+~$*.sldprt
+~$*.sldasm
+~$*.slddrw
+
+# OS
+Thumbs.db
+Desktop.ini
+deploy.sh
+OpenSSH-Win64.zip
