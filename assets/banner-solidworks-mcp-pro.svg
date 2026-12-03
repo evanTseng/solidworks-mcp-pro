@@ -1,88 +1,123 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640">
-  <!-- 底色 -->
-  <rect width="1280" height="640" fill="#0f172a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" role="img" aria-label="solidworks-mcp-pro: AI 驅動的工程圖自動產出 MCP Server">
+  <!-- Option A: drafting sheet. First-angle three views of an L-bracket + title block. -->
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,1.5 L10,5 L0,8.5 Z" fill="#C2410C"/>
+    </marker>
+  </defs>
 
-  <!-- ===== 頂部技術標籤 ===== -->
-  <g font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="16">
-    <rect x="836" y="108" width="110" height="32" rx="4" fill="#212a37" stroke="#4f5b62" stroke-width="1"/>
-    <text x="891" y="129" text-anchor="middle" fill="#94A3B8">pywin32</text>
+  <rect width="1280" height="640" fill="#F2EFE6"/>
 
-    <rect x="958" y="108" width="120" height="32" rx="4" fill="#212a37" stroke="#4f5b62" stroke-width="1"/>
-    <text x="1018" y="129" text-anchor="middle" fill="#94A3B8">MCP HTTP</text>
-
-    <rect x="1090" y="108" width="110" height="32" rx="4" fill="#212a37" stroke="#4f5b62" stroke-width="1"/>
-    <text x="1145" y="129" text-anchor="middle" fill="#94A3B8">SW 2021</text>
+  <!-- sheet frame + zone markers -->
+  <g fill="none" stroke="#1E2B33">
+    <rect x="20" y="20" width="1240" height="600" stroke-width="1"/>
+    <rect x="40" y="40" width="1200" height="560" stroke-width="2"/>
+    <path stroke-width="1" d="M240,20V40M440,20V40M640,20V40M840,20V40M1040,20V40
+                              M240,600V620M440,600V620M640,600V620M840,600V620M1040,600V620
+                              M20,180H40M20,320H40M20,460H40M1240,180H1260M1240,320H1260M1240,460H1260"/>
+  </g>
+  <g font-family="'JetBrains Mono','Cascadia Mono',Consolas,'SF Mono',Menlo,monospace" font-size="11" fill="#5B6670" text-anchor="middle">
+    <text x="140" y="34">1</text><text x="340" y="34">2</text><text x="540" y="34">3</text>
+    <text x="740" y="34">4</text><text x="940" y="34">5</text><text x="1140" y="34">6</text>
+    <text x="140" y="614">1</text><text x="340" y="614">2</text><text x="540" y="614">3</text>
+    <text x="740" y="614">4</text><text x="940" y="614">5</text><text x="1140" y="614">6</text>
+    <text x="30" y="114">A</text><text x="30" y="254">B</text><text x="30" y="394">C</text><text x="30" y="534">D</text>
+    <text x="1250" y="114">A</text><text x="1250" y="254">B</text><text x="1250" y="394">C</text><text x="1250" y="534">D</text>
   </g>
 
-  <!-- ===== 標題區 ===== -->
-  <text x="80" y="150" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="60" font-weight="700" fill="#E2E8F0">
-    solidworks-mcp-pro
-  </text>
-  <rect x="80" y="170" width="120" height="4" rx="2" fill="#fb923c"/>
-  <text x="80" y="216" font-family="'Inter', 'Noto Sans TC', system-ui, sans-serif" font-size="26" font-weight="500" fill="#94A3B8">
-    AI 驅動的工程圖自動產出 MCP Server
-  </text>
-  <text x="80" y="252" font-family="'Inter', 'Noto Sans TC', system-ui, sans-serif" font-size="20" fill="#64748B">
-    從 SolidWorks 3D 模型自動產出工程圖草稿
-  </text>
+  <!-- title -->
+  <text x="80" y="134" font-family="'JetBrains Mono','Cascadia Mono',Consolas,'SF Mono',Menlo,monospace" font-size="50" font-weight="700" fill="#1E2B33">solidworks-mcp-pro</text>
+  <text x="80" y="182" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif" font-size="25" font-weight="600" fill="#1E2B33">AI 驅動的工程圖自動產出 MCP Server</text>
+  <text x="80" y="216" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif" font-size="17" fill="#5B6670">從 SolidWorks 3D 模型到工程圖草稿，在對話中完成</text>
 
-  <!-- ===== 流程節點 ===== -->
-
-  <!-- 節點 1：3D 模型 -->
-  <rect x="90" y="315" width="280" height="170" rx="4" fill="#212a37" stroke="#4f5b62" stroke-width="1"/>
-  <!-- 等角立方體 -->
-  <polygon points="230,332 258,348 230,364 202,348" fill="#0084ff" opacity="0.85"/>
-  <polygon points="258,348 258,378 230,394 230,364" fill="#0084ff" opacity="0.45"/>
-  <polygon points="202,348 230,364 230,394 202,378" fill="#0084ff" opacity="0.65"/>
-  <text x="230" y="438" text-anchor="middle" font-family="'Inter', 'Noto Sans TC', system-ui, sans-serif" font-size="22" font-weight="600" fill="#E2E8F0">3D 模型</text>
-  <text x="230" y="463" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="14" fill="#64748B">.sldprt / .sldasm</text>
-
-  <!-- 箭頭 1 -->
-  <text x="435" y="382" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="14" fill="#94A3B8">COM</text>
-  <line x1="382" y1="400" x2="476" y2="400" stroke="#64748B" stroke-width="2"/>
-  <polygon points="476,392 492,400 476,408" fill="#64748B"/>
-
-  <!-- 節點 2：SolidWorks 引擎 -->
-  <rect x="500" y="315" width="280" height="170" rx="4" fill="#212a37" stroke="#4f5b62" stroke-width="1"/>
-  <!-- 處理晶片 icon -->
-  <rect x="612" y="332" width="56" height="52" rx="3" fill="#152030" stroke="#6b7b86" stroke-width="1"/>
-  <rect x="624" y="344" width="32" height="28" rx="1" fill="none" stroke="#0084ff" stroke-width="1.5"/>
-  <g stroke="#4f5b62" stroke-width="2">
-    <line x1="628" y1="332" x2="628" y2="325"/>
-    <line x1="640" y1="332" x2="640" y2="325"/>
-    <line x1="652" y1="332" x2="652" y2="325"/>
-    <line x1="628" y1="384" x2="628" y2="391"/>
-    <line x1="640" y1="384" x2="640" y2="391"/>
-    <line x1="652" y1="384" x2="652" y2="391"/>
-    <line x1="612" y1="352" x2="605" y2="352"/>
-    <line x1="612" y1="364" x2="605" y2="364"/>
-    <line x1="668" y1="352" x2="675" y2="352"/>
-    <line x1="668" y1="364" x2="675" y2="364"/>
+  <!-- general notes: workflow steps mapped to real tool names -->
+  <line x1="80" y1="270" x2="600" y2="270" stroke="#1E2B33" stroke-width="1"/>
+  <text x="80" y="300" font-family="'JetBrains Mono','Cascadia Mono',Consolas,monospace" font-size="13" font-weight="700" letter-spacing="2" fill="#1E2B33">註記 NOTES</text>
+  <g font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif" font-size="17" fill="#1E2B33">
+    <text x="80" y="342">1.</text><text x="108" y="342">開啟零件或組合件</text>
+    <text x="80" y="374">2.</text><text x="108" y="374">產生第一角法標準視圖</text>
+    <text x="80" y="406">3.</text><text x="108" y="406">自動標註尺寸</text>
+    <text x="80" y="438">4.</text><text x="108" y="438">加入零件號球</text>
+    <text x="80" y="470">5.</text><text x="108" y="470">插入 BOM 表</text>
+    <text x="80" y="502">6.</text><text x="108" y="502">匯出 PDF</text>
   </g>
-  <text x="640" y="438" text-anchor="middle" font-family="'Inter', 'Noto Sans TC', system-ui, sans-serif" font-size="22" font-weight="600" fill="#E2E8F0">SolidWorks</text>
-  <text x="640" y="463" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="14" fill="#64748B">2021 · COM API</text>
+  <g font-family="'JetBrains Mono','Cascadia Mono',Consolas,'SF Mono',Menlo,monospace" font-size="14" fill="#5B6670">
+    <text x="330" y="342">open_document</text>
+    <text x="330" y="374">insert_standard_views</text>
+    <text x="330" y="406">insert_model_dimensions</text>
+    <text x="330" y="438">insert_balloon</text>
+    <text x="330" y="470">insert_bom_table</text>
+    <text x="330" y="502">save_as_pdf</text>
+  </g>
 
-  <!-- 箭頭 2 -->
-  <text x="845" y="382" text-anchor="middle" font-family="'Inter', 'Noto Sans TC', system-ui, sans-serif" font-size="14" fill="#94A3B8">視圖 + 標註</text>
-  <line x1="792" y1="400" x2="886" y2="400" stroke="#64748B" stroke-width="2"/>
-  <polygon points="886,392 902,400 886,408" fill="#64748B"/>
+  <!-- ===== first-angle views: right view (left) | front view, top view below ===== -->
+  <g fill="none" stroke="#1E2B33" stroke-linejoin="round">
+    <!-- front view: L profile -->
+    <path stroke-width="2" d="M880,100 H924 V232 H1144 V276 H880 Z"/>
+    <!-- right side view -->
+    <path stroke-width="2" d="M720,100 H830 V276 H720 Z M720,232 H830"/>
+    <!-- top view -->
+    <path stroke-width="2" d="M880,316 H1144 V426 H880 Z M924,316 V426"/>
+    <circle cx="1045" cy="371" r="17.6" stroke-width="2"/>
+    <!-- hidden lines: through hole -->
+    <path stroke-width="1.2" stroke-dasharray="6 4" d="M1027.4,232 V276 M1062.6,232 V276 M757.4,232 V276 M792.6,232 V276"/>
+    <!-- centerlines -->
+    <path stroke-width="0.8" stroke-dasharray="14 3 3 3" d="M1045,222 V286 M775,222 V286 M1017,371 H1073 M1045,343 V399"/>
+  </g>
 
-  <!-- 節點 3：工程圖 -->
-  <rect x="910" y="315" width="280" height="170" rx="4" fill="#212a37" stroke="#4f5b62" stroke-width="1"/>
-  <!-- 工程圖紙 icon -->
-  <rect x="1022" y="326" width="56" height="74" rx="2" fill="#152030" stroke="#6b7b86" stroke-width="1"/>
-  <circle cx="1042" cy="350" r="8" fill="none" stroke="#0084ff" stroke-width="1.5"/>
-  <!-- 尺寸標註線（橘） -->
-  <line x1="1030" y1="372" x2="1068" y2="372" stroke="#fb923c" stroke-width="1.5"/>
-  <line x1="1030" y1="368" x2="1030" y2="376" stroke="#fb923c" stroke-width="1.5"/>
-  <line x1="1068" y1="368" x2="1068" y2="376" stroke="#fb923c" stroke-width="1.5"/>
-  <!-- 標題欄 -->
-  <rect x="1056" y="386" width="20" height="11" rx="1" fill="none" stroke="#4f5b62" stroke-width="1"/>
-  <text x="1050" y="438" text-anchor="middle" font-family="'Inter', 'Noto Sans TC', system-ui, sans-serif" font-size="22" font-weight="600" fill="#E2E8F0">工程圖</text>
-  <text x="1050" y="463" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="14" fill="#64748B">.slddrw / PDF</text>
+  <!-- dimensions -->
+  <g stroke="#C2410C" stroke-width="1" fill="none">
+    <path d="M880,94 V70 M1144,226 V70"/>
+    <path d="M884,78 H1140" marker-start="url(#a)" marker-end="url(#a)"/>
+    <path d="M928,100 H1204 M1148,232 H1176 M1148,276 H1204"/>
+    <path d="M1168,236 V272" marker-start="url(#a)" marker-end="url(#a)"/>
+    <path d="M1196,104 V272" marker-start="url(#a)" marker-end="url(#a)"/>
+    <path d="M1148,316 H1176 M1148,426 H1176"/>
+    <path d="M1168,320 V422" marker-start="url(#a)" marker-end="url(#a)"/>
+    <path d="M1057.4,383.4 L1082,408 H1140" marker-start="url(#a)"/>
+  </g>
+  <g font-family="'JetBrains Mono','Cascadia Mono',Consolas,'SF Mono',Menlo,monospace" font-size="13" fill="#C2410C" text-anchor="middle">
+    <text x="1012" y="72">120</text>
+    <text transform="translate(1162 254) rotate(-90)">20</text>
+    <text transform="translate(1190 188) rotate(-90)">80</text>
+    <text transform="translate(1162 371) rotate(-90)">50</text>
+    <text x="1111" y="403">Ø16 THRU</text>
+  </g>
 
-  <!-- ===== 署名 ===== -->
-  <text x="80" y="600" font-family="'Inter', system-ui, sans-serif" font-size="18" fill="#64748B">
-    @evanTseng
-  </text>
+  <!-- balloon -->
+  <g stroke="#C2410C" stroke-width="1" fill="none">
+    <circle cx="992" cy="150" r="15"/>
+    <path d="M978.5,156.5 L926,182"/>
+  </g>
+  <circle cx="925" cy="182.5" r="2.5" fill="#C2410C"/>
+  <text x="992" y="155" font-family="'JetBrains Mono','Cascadia Mono',Consolas,monospace" font-size="14" fill="#C2410C" text-anchor="middle">1</text>
+
+  <!-- ===== title block ===== -->
+  <g fill="none" stroke="#1E2B33" stroke-width="1">
+    <rect x="820" y="470" width="420" height="130" stroke-width="2"/>
+    <path d="M820,520 H1240 M820,560 H1240 M1030,520 V560 M920,560 V600 M1030,560 V600 M1135,560 V600"/>
+  </g>
+  <g font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif" font-size="10" fill="#5B6670">
+    <text x="828" y="484">名稱 TITLE</text>
+    <text x="828" y="533">軟體 SOFTWARE</text>
+    <text x="1038" y="533">介面 INTERFACE</text>
+    <text x="828" y="573">投影</text>
+    <text x="928" y="573">工具 TOOLS</text>
+    <text x="1038" y="573">後端 BACKEND</text>
+    <text x="1143" y="573">作者 AUTHOR</text>
+  </g>
+  <g font-family="'JetBrains Mono','Cascadia Mono',Consolas,'SF Mono',Menlo,monospace" fill="#1E2B33">
+    <text x="828" y="510" font-size="22" font-weight="700">solidworks-mcp-pro</text>
+    <text x="828" y="552" font-size="13">SolidWorks 2024 SP05</text>
+    <text x="1038" y="552" font-size="13">MCP · Streamable HTTP</text>
+    <text x="928" y="592" font-size="13">100</text>
+    <text x="1038" y="592" font-size="12">pywin32 COM</text>
+    <text x="1143" y="592" font-size="12">@evanTseng</text>
+  </g>
+  <!-- first-angle projection symbol -->
+  <g fill="none" stroke="#1E2B33" stroke-width="1.2">
+    <path d="M858,578 L878,574 V594 L858,590 Z"/>
+    <circle cx="899" cy="584" r="10"/>
+    <circle cx="899" cy="584" r="5"/>
+  </g>
 </svg>
