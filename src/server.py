@@ -1,6 +1,7 @@
 """SolidWorks MCP Server 入口。"""
 
 import logging
+import os
 
 from mcp.server.fastmcp import FastMCP
 
@@ -73,4 +74,5 @@ register_all_tools()
 if __name__ == "__main__":
     logger.info("啟動 SolidWorks MCP Server on %s:%s", config.SW_HOST, config.SW_PORT)
     sw.start()
-    mcp.run(transport="streamable-http")
+    # SW_MCP_TRANSPORT=stdio lets stdio-only MCP clients launch the server directly.
+    mcp.run(transport=os.getenv("SW_MCP_TRANSPORT", "streamable-http"))
