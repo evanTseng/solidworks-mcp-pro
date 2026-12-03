@@ -70,6 +70,44 @@ Some MCP clients only speak stdio. Set
   settings stay the same.
 - Each client process starts its own COM worker. Avoid running an HTTP server and a
   stdio server against the same SolidWorks at the same time.
+- Some clients force-kill the server about two seconds after closing stdin. SolidWorks
+  still exits because `ExitApp` is requested first, but the session record may stay
+  behind; the next start removes it.
+
+## Connection lifecycle
+
+The server tracks whether it launched SolidWorks itself (`owned`) or attached to an
+instance that was already running. `SW_MCP_SW_EXIT_POLICY` decides what is closed:
+
+| Policy | On server stop / reconnect |
+|---|---|
+| `owned` (default) | Close only the SolidWorks the server launched; keep a user-started instance |
+| `always` | Close whichever SolidWorks the server connected to (unsaved work is lost) |
+| `never` | Release COM only |
+
+Closing means `CloseAllDocuments(True)` + `ExitApp()` with **no save**, then a forced
+terminate after `SW_MCP_SW_EXIT_TIMEOUT` seconds.
+
+- **Normal stop** (Ctrl+C, Ctrl+Break, console window closed, stdio client closed):
+  COM is released and SolidWorks is closed per the policy.
+- **Crash or hard kill** (`Stop-Process`, `taskkill /F`, Task Manager): no cleanup can
+  run. Each server writes `logs/sw_session_<pid>.json`; the next start finds records
+  whose server no longer exists and terminates the SolidWorks they launched. Records of a
+  server that is still running are only reported, never touched.
+- **Startup**: the connection is health-checked (`RevisionNumber`). A failed connection
+  is reported immediately instead of as a 30 s timeout, and the server keeps running;
+  the next tool call tries to connect again.
+- **During use**: the next tool call rebuilds the connection when a call failed with a
+  disconnect HRESULT, the SolidWorks process has exited, or a health check after a
+  timeout fails. The failed call is **not** retried automatically. If the timed-out call
+  is still running, new calls report "still processing" until it has held the worker for
+  `SW_MCP_STUCK_TIMEOUT` seconds; then the connection is rebuilt and the hung owned
+  SolidWorks is terminated.
+- A hung SolidWorks that the server did not launch is never terminated under `owned`.
+  Close it manually or use `always`.
+
+Verify on a real machine with `python -X utf8 tools/lifecycle_verify.py` (terminates
+SolidWorks; it aborts if SolidWorks has open documents).
 
 ## Foreground start
 
@@ -143,7 +181,11 @@ Stop-Process -Id $pidValue
 Remove-Item logs\server.pid -ErrorAction SilentlyContinue
 ```
 
-This stops the MCP endpoint. SolidWorks is a separate process and may remain open. Do not close SolidWorks automatically when user documents may be open.
+This is a hard kill, so the server cannot close SolidWorks. A SolidWorks instance the
+server launched stays open until the next server start, which terminates it (see
+"Connection lifecycle"). A SolidWorks you started yourself is kept under the default
+`owned` policy. To close SolidWorks immediately, stop the server from its own console
+with Ctrl+C or Ctrl+Break instead.
 
 ## Restart
 

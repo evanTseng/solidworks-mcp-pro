@@ -45,8 +45,9 @@ Typical causes:
 SolidWorks and the MCP server run at different privilege levels. A common cause is the
 "Run this program as an administrator" compatibility setting on `SLDWORKS.exe`
 (`AppCompatFlags\Layers` = `RUNASADMIN`). Windows blocks COM between an elevated
-SolidWorks and a non-elevated Python process, so the COM worker exits at startup and
-every tool call then reports a 30 s COM timeout. Either run SolidWorks without
+SolidWorks and a non-elevated Python process, so the COM connection fails at startup.
+The server now logs the reason immediately and every tool call reports it (and retries
+the connection) instead of a 30 s timeout. Either run SolidWorks without
 elevation or start the server from an elevated terminal, so both run at the same level.
 
 ### Screenshots show only the background
@@ -57,7 +58,26 @@ before capturing.
 
 ### COM timeout
 
-A timeout does not prove SolidWorks stopped the operation. Check SolidWorks responsiveness before retrying. Repeated writes can queue behind the still-running call.
+A timeout does not prove SolidWorks stopped the operation. After a timeout the next call
+runs a health check first. If the timed-out call is still running, new calls return
+"SolidWorks 仍在處理上一個操作" instead of queueing behind it; once it has held the
+connection for `SW_MCP_STUCK_TIMEOUT` seconds (default 300) the connection is rebuilt and
+a hung SolidWorks that the server launched is terminated. The timed-out write is never
+retried automatically, so check the model before repeating it.
+
+### SolidWorks or COM session left over from a previous server
+
+A server that is hard-killed cannot close SolidWorks. Start the server again: it reads
+`logs/sw_session_*.json`, terminates the SolidWorks left by servers that no longer exist
+(only instances they launched, under the default `owned` policy), and opens a fresh COM
+connection. The startup log line `殘留 session 清理結果` lists what was terminated, kept,
+or belongs to a server that is still running.
+
+### SolidWorks was closed or crashed while the server was running
+
+The next tool call detects the exited process (or a disconnect HRESULT such as
+`-2147023174` RPC server unavailable) and rebuilds the connection, launching a new
+SolidWorks if needed. The call that failed is not retried.
 
 ## Wrong document was modified
 

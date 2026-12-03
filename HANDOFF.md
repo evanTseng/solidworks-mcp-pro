@@ -64,7 +64,7 @@ Cursor…）從區網呼叫工具來出工程圖、查詢模型、建模與組�
 | Phase 4（唯讀查詢）、Phase 5 / Tier 2（工程圖補完） | **完成；真機 10/10** |
 | Phase 6 / Tier 3（建模寫入、組裝、干涉、爆炸） | **完成；真機 20/20** |
 | Tier 4（多格式匯出、列印、批次、Pack-and-Go、外部參考） | **完成；真機 10/10** |
-| 單元測試 | 419/419 通過；分檔執行維持低記憶體 |
+| 單元測試 | 440/440 通過；分檔執行維持低記憶體 |
 | 真機驗證 | 2026-12-01 於 solidworks-mcp-pro 重跑：Tier 0 smoke 7/7 + MCP lifecycle 7/7（100 tools）；Tier 1 6/6；Tier 2 10/10；Tier 3 20/20；Tier 4 10/10；截圖工具經 MCP 實測著色正常 |
 | 開發／驗證機 | SolidWorks 2024 SP05（32.150.0048） |
 
@@ -213,7 +213,7 @@ README 已更新為 SolidWorks 2024 SP05 與 100 tools。完整操作與驗證�
   已改成 `SW_VIEW_DISPLAY_SHADED_WITH_EDGES = 5`，重測後為著色＋邊線。
 - 注意：Tier 3 驗證留下的 `tier3_part.SLDPRT` 是建模前存的空零件，拿它截圖只會得到
   純背景。截圖驗證請用有實體的模型（本次用 SW 內建軸承零件的暫存複本）。
-- 尚未處理：COM 連線失敗時 server 不會立即回報原因，只會逾時。
+- ~~尚未處理：COM 連線失敗時 server 不會立即回報原因，只會逾時。~~ 已於 5.6 修正。
 
 ### 5.5 2026-12-01 全 100 工具逐一實機驗證與修正（`tools/all_tools_verify.py`）
 
@@ -251,6 +251,41 @@ README 已更新為 SolidWorks 2024 SP05 與 100 tools。完整操作與驗證�
 - `get_feature_tree(doc_name)` 以區分大小寫比對；用 `list_open_documents` 回報的標題（如 `plate.SLDPRT`）。
 - `add_datum_and_gtol` 在已加入尺寸／符號的視圖上，基準標籤曾未插入；乾淨視圖可成功。
 - `add_hole_callouts` 對兩孔零件只建 1 個孔標註，其餘候選回警告。
+
+### 5.6 2026-12-02 連線生命週期：關閉時清掉 SolidWorks／COM，失效時重建
+
+問題：server 結束時沒呼叫 `sw.shutdown()`，COM 參考沒釋放、`SLDWORKS.exe` 留著；
+下一次啟動又接上這個已卡住的實例。初始化失敗時 `_running` 仍為 True，工具只會 30 秒逾時。
+
+修改（`src/sw_connection.py`、新增 `src/sw_process.py`、`src/server.py`、`src/config.py`）：
+
+- **擁有權**：連線前後各列一次 `SLDWORKS.exe` 並讀 `GetProcessID`，判定是否為 server 自己啟動（owned）。
+- **關閉規則** `SW_MCP_SW_EXIT_POLICY`：`owned`（預設，只關自己啟動的）／`always`／`never`。
+  關閉 = `CloseAllDocuments(True)` + `ExitApp()`（不存檔），`SW_MCP_SW_EXIT_TIMEOUT` 秒後強制結束。
+- **一定走清理**：`server.main()` 用 `try/finally` + `atexit` + SIGBREAK + `SetConsoleCtrlHandler`。
+  被強制結束時無法清理，改由下一次啟動處理。
+- **殘留清理**：每個 server 寫 `logs/sw_session_<pid>.json`（含程序建立時間）。啟動時
+  `cleanup_stale_sessions()` 結束「server 已不存在」者留下的 owned SolidWorks；server 仍在執行只回報。
+  `sw_process.terminate()` 會核對映像檔名稱與建立時間，避免 PID 重複使用誤殺。
+- **立即回報**：初始化失敗直接拋出原因；server 仍啟動，下一次 tool 呼叫會再試連線。
+- **自動重建**：斷線類 HRESULT、SolidWorks 程序已結束、或逾時後健康檢查失敗時，下一次呼叫前
+  `reset()`。失敗的那次操作不會重做。逾時的呼叫仍在跑時回報「仍在處理」，
+  佔用超過 `SW_MCP_STUCK_TIMEOUT`（預設 300 秒）才視為卡死並重建。
+- 每次重建遞增 generation；卡在 COM 呼叫裡被放棄的舊 worker 之後返回也不會再處理佇列。
+
+驗證：
+- 單元測試 `tests/test_sw_lifecycle.py` 21 項（全套 440/440）。
+- 真機 `python -X utf8 tools/lifecycle_verify.py` **11/11**：HTTP Ctrl+Break 關閉、stdio client 關閉、
+  強制結束後殘留、重啟清理、執行中 SolidWorks 被結束、執行中 SolidWorks 卡住（暫停程序）。
+  該腳本會結束 SolidWorks；有開啟文件時會中止。
+- 修改後重跑：smoke 7/7、`all_tools_verify.py` PASS 97 / LIMITED 3 / FAIL 0。
+
+注意：
+- 既有驗證腳本（smoke、tier1～4、all_tools）呼叫 `conn.shutdown()`，現在會關閉它們自己啟動的
+  SolidWorks；接上你手動開的 SolidWorks 時則保留。
+- 部分 stdio client 關閉 stdin 約 2 秒後就強制結束 server。實測 SolidWorks 仍會結束
+  （`ExitApp` 已送出），但 session 記錄可能殘留，下一次啟動會刪除。
+- `owned` 規則下，你手動開的 SolidWorks 卡住時不會被結束，需手動關閉或改用 `always`。
 
 ---
 
@@ -297,6 +332,8 @@ README 已更新為 SolidWorks 2024 SP05 與 100 tools。完整操作與驗證�
 | `tools/tier2_verify.py` | Tier 2 暫存工程圖真機驗證（10 項，不動使用者檔案） |
 | `tools/tier3_verify.py` | Tier 3 全鏈真機驗證（20 項，不動使用者檔案） |
 | `tools/tier4_verify.py` | Tier 4 暫存輸出與資料整合真機驗證（10 項） |
+| `tools/lifecycle_verify.py` | 連線生命週期真機驗證（11 項，會結束 SolidWorks） |
+| `src/sw_process.py` | 列舉／確認／結束 SolidWorks 程序（ctypes） |
 | `tools/all_tools_verify.py` | 全部註冊工具逐一真機驗證（PASS/LIMITED/FAIL/BLOCKED 報告） |
 | `docs/roadmap-priority.md` | 權威排程與各階段狀態 |
 | `docs/tool-reference.md` | 由原始碼產生的 100-tool 完整操作參考 |

@@ -135,6 +135,10 @@ Agent 框架也可以：OpenAI Agents SDK（`MCPServerStreamableHttp`）、LangC
 | `SW_MCP_TEMPLATE` | （空） | `create_drawing` 使用的工程圖模板（`.drwdot`） |
 | `SW_MCP_PAPER_SIZE` | `A3` | 預設圖紙大小 |
 | `SW_MCP_MAX_BASE64` | `1048576` | 截圖以 base64 內嵌回傳的大小上限（bytes），超過則存共享資料夾 |
+| `SW_MCP_SW_EXIT_POLICY` | `owned` | server 關閉或重建連線時如何處理 SolidWorks：`owned` 只關閉 server 自己啟動的實例；`always` 一律關閉（未存檔修改會遺失）；`never` 只釋放 COM |
+| `SW_MCP_SW_EXIT_TIMEOUT` | `15` | 等待 SolidWorks 正常結束的秒數，逾時才強制結束 |
+| `SW_MCP_STUCK_TIMEOUT` | `300` | COM 逾時後，上一個操作仍佔住連線超過此秒數，才視為卡死並重建連線 |
+| `SW_MCP_SESSION_DIR` | `logs/` | 每個 server 的 session 記錄，用來清理當掉的 server 留下的 SolidWorks |
 
 ## 安全性
 

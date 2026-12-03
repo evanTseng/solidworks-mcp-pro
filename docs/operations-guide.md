@@ -22,6 +22,9 @@ Configure `.env`:
 - `SW_MCP_SMB_CLIENT_PATH`: optional client-visible mapping of that folder.
 - `SW_MCP_TEMPLATE`: drawing template (`.drwdot`).
 - `SW_MCP_PAPER_SIZE`: default paper size.
+- `SW_MCP_SW_EXIT_POLICY`: `owned` (default), `always`, or `never`. See "Connection lifecycle"
+  in `docs/local-deployment.md`.
+- `SW_MCP_SW_EXIT_TIMEOUT` / `SW_MCP_STUCK_TIMEOUT`: exit wait and hung-call threshold in seconds.
 
 The server has no built-in authentication. Do not expose it to the public Internet.
 

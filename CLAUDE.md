@@ -86,6 +86,12 @@ Phase 6 補上原設計遺漏的六個草圖修改工具
 
 ## 共用模組（新增 tool 前先看這裡）
 
+- `src/sw_connection.py` — STA worker、`execute()`、連線生命週期。server 關閉時依
+  `SW_MCP_SW_EXIT_POLICY`（預設 `owned`）關閉 SolidWorks；斷線、程序結束或逾時後健康檢查
+  失敗時，下一次呼叫自動 `reset()`，**不重做**失敗的操作。啟動前 `cleanup_stale_sessions()`
+  清掉當掉的 server 留下的 SolidWorks。新增 tool 不需要處理這些。
+- `src/sw_process.py` — 程序列舉與結束；`terminate()` 會核對映像檔與建立時間，不要繞過它。
+
 - `src/sw_constants.py` — `SW_DOC_PART/ASSEMBLY/DRAWING`、`SW_OPEN_*`、
   `OPEN_ERRORS` / `WARNINGS` / `SAVE_ERRORS` 錯誤碼對照、`describe(code, table)`、
   `document_type_of(path)`。不要在 tool 裡重新定義這些常數。
@@ -193,6 +199,7 @@ python -X utf8 tools/tier2_verify.py       # Tier 2 暫存工程圖 10 項
 python -X utf8 tools/tier3_verify.py       # Tier 3 建模全鏈 20 項
 python -X utf8 tools/tier4_verify.py       # Tier 4 輸出與資料整合 10 項
 python -X utf8 tools/all_tools_verify.py   # 全部註冊工具逐一驗證（PASS/LIMITED/FAIL/BLOCKED）
+python -X utf8 tools/lifecycle_verify.py   # 連線生命週期 11 項（會結束 SolidWorks；有開啟文件時中止）
 python -X utf8 tools/tier3_verify.py --keep  # 保留暫存檔
 ```
 

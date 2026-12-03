@@ -135,6 +135,10 @@ All settings are loaded from `.env` (see `.env.example`):
 | `SW_MCP_TEMPLATE` | (empty) | Drawing template (`.drwdot`) used by `create_drawing` |
 | `SW_MCP_PAPER_SIZE` | `A3` | Default paper size |
 | `SW_MCP_MAX_BASE64` | `1048576` | Max screenshot size (bytes) returned inline as base64; larger images are saved to the shared folder |
+| `SW_MCP_SW_EXIT_POLICY` | `owned` | What happens to SolidWorks when the server stops or reconnects: `owned` closes only an instance the server launched, `always` closes any connected instance (unsaved changes are lost), `never` only releases COM |
+| `SW_MCP_SW_EXIT_TIMEOUT` | `15` | Seconds to wait for SolidWorks to exit normally before it is force-terminated |
+| `SW_MCP_STUCK_TIMEOUT` | `300` | After a COM timeout, seconds the previous call may keep the worker busy before the connection is treated as hung and rebuilt |
+| `SW_MCP_SESSION_DIR` | `logs/` | Per-server session records used to clean up a SolidWorks left behind by a crashed server |
 
 ## Security
 
