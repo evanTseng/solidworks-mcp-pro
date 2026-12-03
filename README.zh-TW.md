@@ -129,6 +129,7 @@ Agent 框架也可以：OpenAI Agents SDK（`MCPServerStreamableHttp`）、LangC
 |------|--------|------|
 | `SW_MCP_HOST` | `0.0.0.0` | Server 綁定位址 |
 | `SW_MCP_PORT` | `8080` | Server 埠號 |
+| `SW_MCP_TRANSPORT` | `streamable-http` | MCP 傳輸方式：`streamable-http`，或 `stdio`（由只支援 stdio 的 client 以子行程啟動 server，此時不使用 host／port） |
 | `SW_MCP_SMB_PATH` | `C:\mcp-share` | Server 端資料夾，放超過 base64 上限的截圖／PDF |
 | `SW_MCP_SMB_CLIENT_PATH` | （空） | 同一個資料夾在 client 端看到的路徑（如 `U:\mcp-share`），用於改寫回傳路徑 |
 | `SW_MCP_TEMPLATE` | （空） | `create_drawing` 使用的工程圖模板（`.drwdot`） |

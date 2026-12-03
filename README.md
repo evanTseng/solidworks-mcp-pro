@@ -129,6 +129,7 @@ All settings are loaded from `.env` (see `.env.example`):
 |----------|---------|-------------|
 | `SW_MCP_HOST` | `0.0.0.0` | Address the server binds to |
 | `SW_MCP_PORT` | `8080` | Server port |
+| `SW_MCP_TRANSPORT` | `streamable-http` | MCP transport: `streamable-http`, or `stdio` so a stdio-only client launches the server as a subprocess (host/port are then unused) |
 | `SW_MCP_SMB_PATH` | `C:\mcp-share` | Server-side folder for screenshots / PDFs that exceed the base64 limit |
 | `SW_MCP_SMB_CLIENT_PATH` | (empty) | The same folder as seen from the client (e.g. `U:\mcp-share`); used to rewrite returned paths |
 | `SW_MCP_TEMPLATE` | (empty) | Drawing template (`.drwdot`) used by `create_drawing` |

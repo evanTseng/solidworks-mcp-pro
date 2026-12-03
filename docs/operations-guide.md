@@ -15,6 +15,9 @@ Configure `.env`:
 
 - `SW_MCP_HOST`: bind to the trusted LAN interface where possible.
 - `SW_MCP_PORT`: default 8080.
+- `SW_MCP_TRANSPORT`: `streamable-http` (default) or `stdio`. With `stdio` the MCP client
+  launches the server itself and `SW_MCP_HOST` / `SW_MCP_PORT` are ignored; see
+  `docs/local-deployment.md`.
 - `SW_MCP_SMB_PATH`: server-side output folder.
 - `SW_MCP_SMB_CLIENT_PATH`: optional client-visible mapping of that folder.
 - `SW_MCP_TEMPLATE`: drawing template (`.drwdot`).

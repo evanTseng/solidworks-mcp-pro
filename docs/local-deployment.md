@@ -41,6 +41,36 @@ The server binds to localhost only. It is not reachable from other LAN hosts or 
 
 Kiro CLI hot-reloads this file at the next idle boundary.
 
+## stdio transport (optional)
+
+Some MCP clients only speak stdio. Set
+`SW_MCP_TRANSPORT=stdio` and let the client start the server as a subprocess:
+
+```json
+{
+  "mcpServers": {
+    "solidworks": {
+      "command": "python",
+      "args": [
+        "-X", "utf8",
+        "C:\\path\\to\\solidworks-mcp-pro\\src\\server.py"
+      ],
+      "env": { "SW_MCP_TRANSPORT": "stdio" }
+    }
+  }
+}
+```
+
+- The client owns the server process: it starts and stops it. Do not also run the
+  background HTTP server for the same client.
+- `SW_MCP_HOST` / `SW_MCP_PORT` are not used and no port is opened.
+- stdout carries the MCP protocol. Server logs go to stderr, so do not add `print()`
+  calls to server code.
+- `.env` is still loaded from the project root, so the output folder and template
+  settings stay the same.
+- Each client process starts its own COM worker. Avoid running an HTTP server and a
+  stdio server against the same SolidWorks at the same time.
+
 ## Foreground start
 
 ```powershell
