@@ -13,7 +13,8 @@ Copy-Item .env.example .env
 
 Configure `.env`:
 
-- `SW_MCP_HOST`: bind to the trusted LAN interface where possible.
+- `SW_MCP_HOST`: default `127.0.0.1` (local only). For LAN clients, bind to the trusted
+  LAN interface rather than `0.0.0.0`.
 - `SW_MCP_PORT`: default 8080.
 - `SW_MCP_TRANSPORT`: `streamable-http` (default) or `stdio`. With `stdio` the MCP client
   launches the server itself and `SW_MCP_HOST` / `SW_MCP_PORT` are ignored; see

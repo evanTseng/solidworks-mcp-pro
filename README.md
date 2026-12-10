@@ -88,6 +88,8 @@ Copy-Item .env.example .env
 # edit .env — see Configuration below
 ```
 
+The server binds to `127.0.0.1` (this machine only) by default. If your MCP client runs on another machine in the LAN, set `SW_MCP_HOST` in `.env` to this SolidWorks host's LAN IP.
+
 ### 3. Run
 
 ```powershell
@@ -127,7 +129,7 @@ All settings are loaded from `.env` (see `.env.example`):
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SW_MCP_HOST` | `0.0.0.0` | Address the server binds to |
+| `SW_MCP_HOST` | `127.0.0.1` | Address the server binds to; local-only by default, set to this host's LAN IP to accept LAN clients |
 | `SW_MCP_PORT` | `8080` | Server port |
 | `SW_MCP_TRANSPORT` | `streamable-http` | MCP transport: `streamable-http`, or `stdio` so a stdio-only client launches the server as a subprocess (host/port are then unused) |
 | `SW_MCP_SMB_PATH` | `C:\mcp-share` | Server-side folder for screenshots / PDFs that exceed the base64 limit |
@@ -145,7 +147,7 @@ All settings are loaded from `.env` (see `.env.example`):
 **This server has no authentication.** Anyone who can reach the port can drive your SolidWorks instance and read/write files through it.
 
 - Deploy on a **trusted LAN only** — never expose the port to the internet
-- Prefer binding `SW_MCP_HOST` to a specific LAN interface instead of `0.0.0.0`
+- The default bind address is `127.0.0.1`, so only this machine can connect. When you need LAN access, bind to a specific LAN interface instead of `0.0.0.0`
 - Consider OS-level firewall rules restricting access to known client IPs
 
 ## Tool Reference
@@ -222,3 +224,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and PR guidelines.
 
 [MIT](LICENSE). Based on [haunchen/solidworks-mcp](https://github.com/haunchen/solidworks-mcp),
 distributed under the original MIT copyright notice listed in [LICENSE](LICENSE).
+
+## Trademark notice
+
+SOLIDWORKS is a registered trademark of Dassault Systèmes. This is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Dassault Systèmes. You need your own valid SOLIDWORKS license to use it.

@@ -88,6 +88,8 @@ Copy-Item .env.example .env
 # 編輯 .env — 變數說明見下方「設定」
 ```
 
+Server 預設只綁 `127.0.0.1`（僅限本機）。若 MCP client 在區網的另一台機器上，請在 `.env` 把 `SW_MCP_HOST` 設為這台 SolidWorks 主機的區網 IP。
+
 ### 3. 啟動
 
 ```powershell
@@ -127,7 +129,7 @@ Agent 框架也可以：OpenAI Agents SDK（`MCPServerStreamableHttp`）、LangC
 
 | 變數 | 預設值 | 說明 |
 |------|--------|------|
-| `SW_MCP_HOST` | `0.0.0.0` | Server 綁定位址 |
+| `SW_MCP_HOST` | `127.0.0.1` | Server 綁定位址；預設只限本機，區網連線請設為本機的區網 IP |
 | `SW_MCP_PORT` | `8080` | Server 埠號 |
 | `SW_MCP_TRANSPORT` | `streamable-http` | MCP 傳輸方式：`streamable-http`，或 `stdio`（由只支援 stdio 的 client 以子行程啟動 server，此時不使用 host／port） |
 | `SW_MCP_SMB_PATH` | `C:\mcp-share` | Server 端資料夾，放超過 base64 上限的截圖／PDF |
@@ -145,7 +147,7 @@ Agent 框架也可以：OpenAI Agents SDK（`MCPServerStreamableHttp`）、LangC
 **本 server 沒有任何認證機制。**能連到這個埠的人就能操作你的 SolidWorks 並透過它讀寫檔案。
 
 - 只部署在**信任的區網** — 絕不把埠暴露到公網
-- `SW_MCP_HOST` 建議綁定特定區網介面，不要用 `0.0.0.0`
+- 預設綁 `127.0.0.1`，只有本機能連；需要區網連線時，綁定特定區網介面，不要用 `0.0.0.0`
 - 可加作業系統防火牆規則，限制只有已知 client IP 能連
 
 ## Tool 參考
@@ -222,3 +224,7 @@ Agent 框架也可以：OpenAI Agents SDK（`MCPServerStreamableHttp`）、LangC
 
 [MIT](LICENSE)。本專案衍生自 [haunchen/solidworks-mcp](https://github.com/haunchen/solidworks-mcp)，
 依原 MIT 授權條款散布，原始著作權聲明保留於 [LICENSE](LICENSE)。
+
+## 商標聲明
+
+SOLIDWORKS 是 Dassault Systèmes 的註冊商標。本專案是獨立的開源專案，與 Dassault Systèmes 沒有任何關係，也未經其認可或贊助。使用本專案需要自行取得合法的 SOLIDWORKS 授權。

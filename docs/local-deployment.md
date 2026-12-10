@@ -9,7 +9,8 @@ Kiro CLI -> http://127.0.0.1:8080/mcp
          -> SolidWorks 2024 SP05
 ```
 
-The server binds to localhost only. It is not reachable from other LAN hosts or the public Internet.
+The server binds to localhost only (`127.0.0.1`, also the built-in default when
+`SW_MCP_HOST` is unset). It is not reachable from other LAN hosts or the public Internet.
 
 ## Configuration files
 
@@ -19,7 +20,7 @@ The server binds to localhost only. It is not reachable from other LAN hosts or 
 
 - `SW_MCP_HOST=127.0.0.1`
 - `SW_MCP_PORT=8080`
-- a local `C:\mcp-share` output directory
+- a local output directory (for example `C:\mcp-share`)
 - the installed SolidWorks 2024 drawing template
 - A3 default paper size
 

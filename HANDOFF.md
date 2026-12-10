@@ -1,6 +1,6 @@
 # HANDOFF — solidworks-mcp-pro 交接文件
 
-_最後更新：2026-12-01_
+_最後更新：2026-12-04_
 
 給接手的 AI／工程師：先讀這份，再讀 `CLAUDE.md`（架構、指令、COM 慣例）與
 `docs/roadmap-priority.md`（唯一權威的排程）。這份文件只記「現況、地雷、下一步」，
@@ -193,9 +193,10 @@ README 已更新為 SolidWorks 2024 SP05 與 100 tools。完整操作與驗證�
 `docs/plans/` 是上游 haunchen/solidworks-mcp 的歷史設計紀錄，保留原文，
 裡面的 repo 名稱、issue 連結與 `gh` 指令都指向上游，**不要**批次改成 -pro。
 
-本機部署：`.env`（未納入版控）綁 `127.0.0.1:8080`，輸出目錄
-`C:\mcp-share`，範本為 SolidWorks 2024 安裝附的 `工程圖.DRWDOT`。
-`src/config.py` 沒有 `.env` 時預設綁 `0.0.0.0`，部署新主機時務必先建立 `.env`。
+本機部署：`.env`（未納入版控）綁 `127.0.0.1:8080`，輸出目錄為使用者
+本機資料夾，範本為 SolidWorks 2024 安裝附的 `工程圖.DRWDOT`。
+`src/config.py` 沒有 `.env` 時預設綁 `127.0.0.1`（只限本機）；要讓區網其他主機連線，
+必須在 `.env` 明確設定 `SW_MCP_HOST`。
 
 ### 5.4 2026-12-01 真機驗證紀錄（solidworks-mcp-pro）
 
@@ -287,6 +288,15 @@ README 已更新為 SolidWorks 2024 SP05 與 100 tools。完整操作與驗證�
   （`ExitApp` 已送出），但 session 記錄可能殘留，下一次啟動會刪除。
 - `owned` 規則下，你手動開的 SolidWorks 卡住時不會被結束，需手動關閉或改用 `always`。
 
+### 5.7 2026-12-04 開源前清理
+
+- `SW_MCP_HOST` 未設定時的預設值由 `0.0.0.0` 改為 `127.0.0.1`（`src/config.py`、
+  `tests/test_config.py`）。區網部署必須在 `.env` 明確設定 LAN IP；README、
+  operations-guide、troubleshooting、`.env.example` 已同步說明。
+- 移除文件中的個人本機路徑與特定 client 名稱，改用 `C:\path\to\solidworks-mcp-pro` 之類的佔位。
+- README（中英）新增 SOLIDWORKS 商標聲明。
+- `.gitignore` 排除 `*.sldprt` / `*.sldasm` / `*.slddrw`，模型與工程圖不進版控。
+
 ---
 
 ## 6. 下一步建議
@@ -294,10 +304,10 @@ README 已更新為 SolidWorks 2024 SP05 與 100 tools。完整操作與驗證�
 1. ~~真機重跑 Tier 0～4 與截圖~~ 已於 2026-12-01 完成，見 5.4。
    ~~全 100 工具逐一驗證與 12 個 FAIL 修正~~ 已完成，見 5.5。之後修改任何 tool 都重跑
    `tools/all_tools_verify.py`；仍可改善的是 5.5「仍需注意」裡的預設值與大小寫比對。
-2. 建立 GitHub repo `evanTseng/solidworks-mcp-pro` 並設定 git remote；
-   README / CONTRIBUTING / pyproject 已預先指向這個網址。
+2. GitHub repo `evanTseng/solidworks-mcp-pro` 已建立並設為 remote（目前 private）。
+   README / CONTRIBUTING / pyproject 已指向這個網址。
    LICENSE 保留上游 `haunchen` 的著作權行（MIT 要求），`docs/plans/` 保留上游原文。
-   CI 已同時監聽 `main` 與 `master`。
+   CI 已同時監聽 `main` 與 `master`。公開前的清理見 5.7。
 3. ~~建立 Git baseline~~ 已完成：`baseline before AI handoff`（132 個檔案，
    `.env` / `__pycache__` / `.pytest_cache` / `logs/` / `_t/` 均未納入版控）。
 4. 補齊 README 的 100-tool 詳細參考表與使用範例。

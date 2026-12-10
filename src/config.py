@@ -9,7 +9,7 @@ load_dotenv()
 
 ROOT = Path(__file__).resolve().parents[1]
 
-SW_HOST = os.getenv("SW_MCP_HOST", "0.0.0.0")
+SW_HOST = os.getenv("SW_MCP_HOST", "127.0.0.1")
 SW_PORT = int(os.getenv("SW_MCP_PORT", "8080"))
 SMB_SHARE_PATH = os.getenv("SW_MCP_SMB_PATH", r"C:\mcp-share")
 SMB_CLIENT_PATH = os.getenv("SW_MCP_SMB_CLIENT_PATH", "")

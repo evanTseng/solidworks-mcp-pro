@@ -18,6 +18,8 @@ Change `SW_MCP_PORT` in `.env`, or stop the process already listening on that po
 
 - Confirm the server log shows the expected host and port.
 - Use the SolidWorks host's LAN address, not `localhost`, from another machine.
+- The default bind address is `127.0.0.1`, which rejects other machines. For LAN
+  clients, set `SW_MCP_HOST` in `.env` to the host's LAN IP.
 - Verify Windows Firewall allows only the intended client IPs.
 - Do not expose the unauthenticated endpoint to the Internet.
 

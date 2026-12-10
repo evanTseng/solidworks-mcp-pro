@@ -13,7 +13,7 @@ def test_config_defaults():
         import config
         importlib.reload(config)
 
-        assert config.SW_HOST == "0.0.0.0"
+        assert config.SW_HOST == "127.0.0.1"
         assert config.SW_PORT == 8080
         assert config.DEFAULT_PAPER_SIZE == "A3"
         assert config.MAX_BASE64_SIZE == 1 * 1024 * 1024
