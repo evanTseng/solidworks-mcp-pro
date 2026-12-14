@@ -1,6 +1,6 @@
 # SolidWorks MCP Tool Reference
 
-_Generated from source on 2026-12-01; 100 tools._
+_Generated from source on 2026-12-14; 100 tools._
 
 > Do not edit signatures manually. Run `python tools/generate_tool_reference.py` after changing tools.
 
@@ -233,7 +233,7 @@ part_name: 目標零件的 component name（例如 "bracket-1"）。
 
 ### `create_drawing`
 
-Source: `src/tools/drawing.py:80`
+Source: `src/tools/drawing.py:105`
 
 ```python
 create_drawing(template_path: str | None = None, paper_size: str = config.DEFAULT_PAPER_SIZE) -> str
@@ -241,11 +241,11 @@ create_drawing(template_path: str | None = None, paper_size: str = config.DEFAUL
 
 建立新的 Drawing 文件，套用公司圖框模板。
 template_path: 圖框模板路徑（.drwdot），預設使用 config 設定。
-paper_size: 圖紙大小（A4/A3/A2/A1/A0），預設 A3。
+paper_size: 圖紙大小（A4/A4V/A3/A2/A1/A0，A4 為橫放、A4V 為直放），預設 A3。
 
 ### `insert_custom_view`
 
-Source: `src/tools/drawing.py:191`
+Source: `src/tools/drawing.py:216`
 
 ```python
 insert_custom_view(source_doc: str, view_name: str | None = None, orientation: dict | None = None, position: dict | None = None, scale: float | None = None, display_mode: str = 'hidden_lines_removed', paper_size: str = 'A3') -> str
@@ -262,7 +262,7 @@ paper_size: 圖紙大小（A4/A3/A2/A1/A0），用於預設位置計算。
 
 ### `insert_detail_view`
 
-Source: `src/tools/drawing.py:164`
+Source: `src/tools/drawing.py:189`
 
 ```python
 insert_detail_view(parent_view: str, center: dict, radius: float, label: str = 'A', scale: float = 2.0, position: dict | None = None) -> str
@@ -278,7 +278,7 @@ position: 局部放大圖在 sheet 上的位置 {"x": mm, "y": mm}，預設父�
 
 ### `insert_section_view`
 
-Source: `src/tools/drawing.py:139`
+Source: `src/tools/drawing.py:164`
 
 ```python
 insert_section_view(parent_view: str, section_line: dict, label: str = 'A', position: dict | None = None, scale: float | None = None) -> str
@@ -293,7 +293,7 @@ scale: 比例分母（如 5 表示 1:5），預設繼承父視圖。
 
 ### `insert_standard_views`
 
-Source: `src/tools/drawing.py:98`
+Source: `src/tools/drawing.py:123`
 
 ```python
 insert_standard_views(source_doc: str, views: list[str] | None = None, scale: float | None = None, paper_size: str = 'A3') -> str
@@ -302,12 +302,12 @@ insert_standard_views(source_doc: str, views: list[str] | None = None, scale: fl
 在 Drawing 中插入獨立的標準視圖（無投影關聯）。
 source_doc: 來源 part/assembly 文件路徑。
 views: 視圖清單，可選 front/back/top/bottom/left/right/isometric，預設 front+top+right+isometric。
-scale: 視圖比例，預設自動適配。
+scale: 比例分母（如 2 表示 1:2），預設自動適配；設定失敗會列在 warnings。
 paper_size: 圖紙大小（A4/A3/A2/A1/A0），用於計算視圖佈局位置。
 
 ### `insert_standard_views_aligned`
 
-Source: `src/tools/drawing.py:124`
+Source: `src/tools/drawing.py:149`
 
 ```python
 insert_standard_views_aligned(source_doc: str) -> str
@@ -748,7 +748,7 @@ Returns:
 
 ### `set_sheet_properties`
 
-Source: `src/tools/sheet_ops.py:374`
+Source: `src/tools/sheet_ops.py:403`
 
 ```python
 set_sheet_properties(file_path: str | None = None, sheet_name: str | None = None, scale_num: float | None = None, scale_den: float | None = None, paper_size: str | None = None, title_block: str | None = None, revision_table: bool = False, revision_position: str | None = None, revision_value: str | None = None, activate: bool = True) -> str
@@ -761,7 +761,7 @@ Args:
     sheet_name: 圖頁名稱；省略則用作用中圖頁。
     scale_num: 比例分子（例如 1）。
     scale_den: 比例分母（例如 2 表示 1:2）。
-    paper_size: 圖紙大小代號，如 "A4"、"A3"、"A1"、"A0"。
+    paper_size: 圖紙大小代號，如 "A4"（橫放）、"A4V"（直放）、"A3"、"A2"、"A1"、"A0"。
     title_block: 標題欄註記選擇器；"*"/"all" 代表全部圖紙註記，
         或傳逗號分隔的註記文字片段。圖頁已有標題欄時不重複建立。
     revision_table: 是否插入修訂表。

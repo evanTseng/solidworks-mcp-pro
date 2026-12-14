@@ -736,9 +736,12 @@ def test_sort_bom_requires_bom_table(monkeypatch):
 
 def test_known_paper_sizes_match_verified_values():
     """尺寸出自 ISheet::GetSize 實測，不是文件上的名目值。"""
-    assert sheet_ops._VERIFIED_SIZES[6][1:] == (297.0, 210.0)  # A3
-    assert sheet_ops._VERIFIED_SIZES[7][1:] == (210.0, 297.0)  # A4
-    assert sheet_ops._VERIFIED_SIZES[11][1:] == (1189.0, 841.0)  # A0
+    assert sheet_ops._VERIFIED_SIZES[6] == ("A4", 297.0, 210.0)
+    assert sheet_ops._VERIFIED_SIZES[7] == ("A4", 210.0, 297.0)
+    assert sheet_ops._VERIFIED_SIZES[8] == ("A3", 420.0, 297.0)
+    assert sheet_ops._VERIFIED_SIZES[9] == ("A2", 594.0, 420.0)
+    assert sheet_ops._VERIFIED_SIZES[10] == ("A1", 841.0, 594.0)
+    assert sheet_ops._VERIFIED_SIZES[11] == ("A0", 1189.0, 841.0)
 
 
 def test_scale_mode_lookup():

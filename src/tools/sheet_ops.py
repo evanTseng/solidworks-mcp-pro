@@ -35,18 +35,20 @@ from tools.query_common import rnd, safe_call, safe_get, safe_get_or_call, to_li
 logger = logging.getLogger(__name__)
 
 
-# swDwgPaperSizes_e：實測 SW 2024 SP05 可用的圖紙大小代碼與實際尺寸（mm）。
-# 列舉在中間插入了自訂尺寸碼，因此只有奇數碼有效；偶數碼會被 SetSize 拒絕。
+# swDwgPaperSizes_e：實測 SW 2024 SP05 的圖紙大小代碼與實際尺寸（mm）。
+# 2026-12-14 以 NewDocument 與 ISheet::SetSize 逐一建立後用 GetSize 讀回確認
+# 6～11；其餘沿用列舉順序。
 PAPER_SIZES = {
     "A": 1,       # 215.9 × 279.4
     "B": 2,       # 431.8 × 279.4（未實測，沿用列舉順序）
     "C": 3,       # 558.8 × 431.8
     "D": 4,       # 863.6 × 558.8（未實測）
     "E": 5,       # 1117.6 × 863.6
-    "A4": 7,      # 210.0 × 297.0
-    "A3": 6,      # 297.0 × 420.0（未實測）
+    "A4": 6,      # 297.0 × 210.0（橫放）
+    "A4V": 7,     # 210.0 × 297.0（直放）
+    "A3": 8,      # 420.0 × 297.0
     "A2": 9,      # 594.0 × 420.0
-    "A1": 8,      # 841.0 × 594.0（未實測）
+    "A1": 10,     # 841.0 × 594.0
     "A0": 11,     # 1189.0 × 841.0
 }
 
@@ -56,11 +58,17 @@ _VERIFIED_SIZES = {
     2: ("B", 431.8, 279.4),
     3: ("C", 558.8, 431.8),
     5: ("E", 1117.6, 863.6),
-    6: ("A3", 297.0, 210.0),
+    6: ("A4", 297.0, 210.0),
     7: ("A4", 210.0, 297.0),
+    8: ("A3", 420.0, 297.0),
     9: ("A2", 594.0, 420.0),
+    10: ("A1", 841.0, 594.0),
     11: ("A0", 1189.0, 841.0),
 }
+
+# ISheet::SetSize 實測會「隔一次失敗」：同一張圖頁上連續呼叫時，成功的下一次
+# 必定回 False 且尺寸不變，再呼叫一次就成功。因此最多嘗試這麼多次。
+_SET_SIZE_ATTEMPTS = 3
 
 # swDwgTemplateViewScale_e / swSheetScaleMode_e：圖頁比例模式
 SCALE_MODES = {
@@ -121,28 +129,45 @@ def _resolve_sheet(doc: Any, sheet_name: str | None) -> tuple[Any, str]:
     return sheet, name
 
 
-def _sheet_state(doc: Any, sheet: Any) -> dict:
-    """讀回圖頁目前的實際狀態，作為設定後的驗證。"""
-    # ISheet 沒有比例 getter（只有 SetScale），因此狀態裡不報比例；
-    # 圖紙尺寸要用 ISheet::GetSize（兩個 byref double），
-    # ISheet::GetProperties 的前兩個值不是寬高。
-    state = {
-        "name": safe_get_or_call(sheet, "GetName", default=None),
-        "sheet_format": safe_get(sheet, "GetSheetFormatName", default=None),
-        "paper_size": _read_paper_size(sheet),
-        "scale": None,
-    }
-    # ISheet 沒有比例 getter，但圖紙視圖的 ScaleRatio 就是圖頁比例
+def _sheet_scale(sheet: Any) -> dict | None:
+    """讀圖頁比例。
+
+    實測 SW 2024 SP05：`ISheet::GetProperties2` 回傳
+    `(paperSize, templateIn, scale1, scale2, firstAngle, width, height, ...)`，
+    第 3、4 碼就是圖頁比例，`SetScale` 後立即反映。舊做法拿 `GetViews` 第一個
+    視圖的 ScaleRatio，但 `ISheet::GetViews` 只回模型視圖；視圖自訂比例
+    （UseSheetScale=False）時會讀到視圖比例而誤判。
+    """
+    props = to_list(safe_get(sheet, "GetProperties2", default=None))
+    if len(props) >= 4:
+        try:
+            num, den = float(props[2]), float(props[3])
+        except (TypeError, ValueError):
+            num = den = 0.0
+        if num > 0 and den > 0:
+            return {"ratio": [num, den], "decimal": rnd(num / den, 6)}
+    # 退回舊做法：沿用圖頁比例的視圖
     for view in to_list(safe_get(sheet, "GetViews", default=None)):
         ratio = to_list(safe_get(view, "ScaleRatio", default=None))
         if len(ratio) >= 2:
             num, den = float(ratio[0]), float(ratio[1])
-            state["scale"] = {
+            return {
                 "ratio": [num, den],
                 "decimal": rnd(num / den, 6) if den else None,
             }
-            break
-    return state
+    return None
+
+
+def _sheet_state(doc: Any, sheet: Any) -> dict:
+    """讀回圖頁目前的實際狀態，作為設定後的驗證。"""
+    # 圖紙尺寸要用 ISheet::GetSize（兩個 byref double），
+    # ISheet::GetProperties 的前兩個值不是寬高。
+    return {
+        "name": safe_get_or_call(sheet, "GetName", default=None),
+        "sheet_format": safe_get(sheet, "GetSheetFormatName", default=None),
+        "paper_size": _read_paper_size(sheet),
+        "scale": _sheet_scale(sheet),
+    }
 
 
 def _anchor_views(doc: Any) -> list[Any]:
@@ -260,10 +285,14 @@ def _set_sheet_properties(
                 f"不支援的圖紙大小 {paper_size!r}；"
                 f"可用代號：{', '.join(sorted(PAPER_SIZES))}"
             )
-        # SetSize(size, width, height)；非自訂尺寸時寬高會被忽略
-        ok = safe_call(sheet, "SetSize", code, 0.0, 0.0, default=False)
-        actual = _read_paper_size(sheet)
-        if ok and actual["code"] == code:
+        # SetSize(size, width, height)；非自訂尺寸時寬高會被忽略。
+        # 實測會隔一次失敗，回傳值不可靠，所以以 GetSize 讀回為準，未生效就再試。
+        for _ in range(_SET_SIZE_ATTEMPTS):
+            safe_call(sheet, "SetSize", code, 0.0, 0.0, default=False)
+            actual = _read_paper_size(sheet)
+            if actual["code"] == code:
+                break
+        if actual["code"] == code:
             changes.append(
                 f"圖紙大小設為 {paper_size}"
                 f"（{actual['width_mm']} × {actual['height_mm']} mm）"
@@ -390,7 +419,7 @@ def register_tools(mcp: FastMCP, sw: SWConnection) -> None:
             sheet_name: 圖頁名稱；省略則用作用中圖頁。
             scale_num: 比例分子（例如 1）。
             scale_den: 比例分母（例如 2 表示 1:2）。
-            paper_size: 圖紙大小代號，如 "A4"、"A3"、"A1"、"A0"。
+            paper_size: 圖紙大小代號，如 "A4"（橫放）、"A4V"（直放）、"A3"、"A2"、"A1"、"A0"。
             title_block: 標題欄註記選擇器；"*"/"all" 代表全部圖紙註記，
                 或傳逗號分隔的註記文字片段。圖頁已有標題欄時不重複建立。
             revision_table: 是否插入修訂表。

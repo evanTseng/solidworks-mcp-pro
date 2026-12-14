@@ -300,7 +300,7 @@ def test_list_sheets_reads_views(fake_drawing, resolve_to):
 
     # ISheet::GetSize(code, byref width, byref height)，回傳紙張代碼
     def fake_get_size(width, height):
-        width.value = 0.297  # A3 橫放
+        width.value = 0.297  # A4 橫放（swDwgPaperA4size = 6）
         height.value = 0.210
         return 6
 
@@ -317,7 +317,7 @@ def test_list_sheets_reads_views(fake_drawing, resolve_to):
     assert info["size"]["width"] == 0.297
     assert info["size"]["height"] == 0.210
     assert info["size"]["unit"] == "m"
-    assert info["size"]["paper"] == "A3"
+    assert info["size"]["paper"] == "A4"
     assert info["view_count"] == 1
 
     view_info = info["views"][0]

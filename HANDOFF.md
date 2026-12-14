@@ -1,6 +1,6 @@
 # HANDOFF — solidworks-mcp-pro 交接文件
 
-_最後更新：2026-12-04_
+_最後更新：2026-12-14_
 
 給接手的 AI／工程師：先讀這份，再讀 `CLAUDE.md`（架構、指令、COM 慣例）與
 `docs/roadmap-priority.md`（唯一權威的排程）。這份文件只記「現況、地雷、下一步」，
@@ -296,6 +296,27 @@ README 已更新為 SolidWorks 2024 SP05 與 100 tools。完整操作與驗證�
 - 移除文件中的個人本機路徑與特定 client 名稱，改用 `C:\path\to\solidworks-mcp-pro` 之類的佔位。
 - README（中英）新增 SOLIDWORKS 商標聲明。
 - `.gitignore` 排除 `*.sldprt` / `*.sldasm` / `*.slddrw`，模型與工程圖不進版控。
+
+### 5.8 2026-12-14 圖紙大小代碼與視圖比例修正
+
+真機（SW 2024 SP5 中文版）以 `NewDocument` / `ISheet::SetSize` 建立後用 `GetSize` 讀回，
+確認 `swDwgPaperSizes_e`：6 = A4 橫 297×210、7 = A4 直、8 = A3 420×297、9 = A2 594×420、
+10 = A1 841×594、11 = A0 1189×841。
+
+| 問題 | 來源 | 修正 |
+|---|---|---|
+| `create_drawing(paper_size="A3")` 建出 A2 | 上游 `drawing.py`，對照表整體偏移 1（A3=9） | `SW_DRAWING_PAPER_SIZE` 改為實測值；新增 `A4V`（直放）；預設 fallback 8 |
+| `set_sheet_properties(paper_size="A3")` 變成 A4 且回報 A3 | pro 版 `sheet_ops.py`（註解「未實測」） | `PAPER_SIZES` / `_VERIFIED_SIZES` 改為實測值。**行為變更：`A4` 由直放改為橫放**，直放用 `A4V` |
+| `ISheet::SetSize` 偶發失敗 | SW 行為：同一圖頁連續呼叫時隔一次回 False 且不生效 | 以 `GetSize` 讀回為準，最多試 `_SET_SIZE_ATTEMPTS = 3` 次 |
+| `insert_standard_views` / `insert_section_view` / `insert_custom_view` 的 `scale` 不生效 | 上游：`IView.ScaleRatio = (1, n)` 賦值無效（late／early-bound 皆然、無例外） | `_apply_view_scale()`：`UseSheetScale = False` 後設 `ScaleDecimal`；`insert_standard_views` 讀回不符時回 `warnings`，每個視圖回 `scale` |
+| `set_sheet_properties` 比例成功卻回報失敗 | `_sheet_state` 用 `ISheet::GetViews` 第一個視圖當圖頁比例，但它只回模型視圖 | 新增 `_sheet_scale()`，讀 `ISheet::GetProperties2` 第 3、4 碼 |
+
+驗證：`python -m pytest tests/ -q` 460 passed（新增 `tests/test_paper_and_scale.py`）。
+真機經 MCP：A3 建圖 420×297；`scale=2/4/1` 讀回 1:2、1:4、1:1；A2→A3→A4→A3→A1→A3 連續切換全部成功、無 warning；
+自訂比例視圖在 `SetScale(1,5)` 後保留原比例，沿用圖頁比例的視圖跟著變。
+
+另發現：`IDrawingDoc::EditRebuild3` 在 late-binding 是屬性，`drawing.EditRebuild3()` 會拋
+`'bool' object is not callable`（`drawing.py` 多處被 `try/except` 吞掉，未修）。
 
 ---
 

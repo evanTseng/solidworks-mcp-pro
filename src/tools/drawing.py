@@ -33,12 +33,16 @@ SW_DISPLAY_MODES = {
 
 _TEMP_VIEW_NAME = "_mcp_custom_temp"
 
+# swDwgPaperSizes_e（實測 SW 2024 SP05，NewDocument 後讀 ISheet::GetSize）：
+# 6 = A4 橫 297×210、7 = A4 直、8 = A3 420×297、9 = A2 594×420、
+# 10 = A1 841×594、11 = A0 1189×841
 SW_DRAWING_PAPER_SIZE = {
-    "A4": 8,
-    "A3": 9,
-    "A2": 10,
-    "A1": 11,
-    "A0": 12,
+    "A4": 6,
+    "A4V": 7,
+    "A3": 8,
+    "A2": 9,
+    "A1": 10,
+    "A0": 11,
 }
 
 # 標準紙張尺寸（單位：mm）
@@ -48,6 +52,7 @@ PAPER_SIZE_MM = {
     "A2": (594, 420),
     "A3": (420, 297),
     "A4": (297, 210),
+    "A4V": (210, 297),
 }
 
 # 中文版 SolidWorks 2021 本地化視圖名稱
@@ -74,6 +79,26 @@ FIRST_ANGLE_LAYOUT = {
 }
 
 
+def _apply_view_scale(view, denominator: float) -> tuple | None:
+    """把視圖比例設為 1:denominator，回傳讀回的 ScaleRatio。
+
+    實測 SW 2024 SP05：直接賦值 `IView.ScaleRatio`（late／early-bound 皆然）
+    不會報錯也不會生效；必須先 `UseSheetScale = False` 再設 `ScaleDecimal`。
+    """
+    view.UseSheetScale = False
+    view.ScaleDecimal = 1.0 / float(denominator)
+    try:
+        return tuple(view.ScaleRatio)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _scale_matches(ratio: tuple | None, denominator: float) -> bool:
+    if not ratio or len(ratio) < 2 or not ratio[1]:
+        return False
+    return math.isclose(float(ratio[0]) / float(ratio[1]), 1.0 / float(denominator), rel_tol=1e-6)
+
+
 def register_tools(mcp: FastMCP, sw: SWConnection) -> None:
 
     @mcp.tool()
@@ -83,7 +108,7 @@ def register_tools(mcp: FastMCP, sw: SWConnection) -> None:
     ) -> str:
         """建立新的 Drawing 文件，套用公司圖框模板。
         template_path: 圖框模板路徑（.drwdot），預設使用 config 設定。
-        paper_size: 圖紙大小（A4/A3/A2/A1/A0），預設 A3。"""
+        paper_size: 圖紙大小（A4/A4V/A3/A2/A1/A0，A4 為橫放、A4V 為直放），預設 A3。"""
         try:
             result = await sw.execute(
                 _create_drawing,
@@ -104,7 +129,7 @@ def register_tools(mcp: FastMCP, sw: SWConnection) -> None:
         """在 Drawing 中插入獨立的標準視圖（無投影關聯）。
         source_doc: 來源 part/assembly 文件路徑。
         views: 視圖清單，可選 front/back/top/bottom/left/right/isometric，預設 front+top+right+isometric。
-        scale: 視圖比例，預設自動適配。
+        scale: 比例分母（如 2 表示 1:2），預設自動適配；設定失敗會列在 warnings。
         paper_size: 圖紙大小（A4/A3/A2/A1/A0），用於計算視圖佈局位置。"""
         if views is None:
             views = ["front", "top", "right", "isometric"]
@@ -227,7 +252,7 @@ def _create_drawing(template_path: str, paper_size: str) -> dict:
 
     doc = app.NewDocument(
         template_path,
-        SW_DRAWING_PAPER_SIZE.get(paper_size.upper(), SW_DRAWING_PAPER_SIZE.get(config.DEFAULT_PAPER_SIZE, 9)),
+        SW_DRAWING_PAPER_SIZE.get(paper_size.upper(), SW_DRAWING_PAPER_SIZE.get(config.DEFAULT_PAPER_SIZE, 8)),
         0,
         0,
     )
@@ -252,6 +277,9 @@ def _insert_standard_views(
     paper_size: str = "A3",
 ) -> dict:
     """逐個插入獨立視圖（無投影關聯），可自訂視圖組合與比例。"""
+    if scale is not None and scale <= 0:
+        raise SWError("比例分母必須大於 0")
+
     sw_conn = SWConnection.get_instance()
     app = sw_conn.get_app()
     drawing = app.ActiveDoc
@@ -265,6 +293,7 @@ def _insert_standard_views(
     )
 
     inserted = []
+    warnings: list[str] = []
 
     for view_key in views:
         sw_view_name = SW_VIEW_NAMES.get(view_key.lower())
@@ -292,11 +321,16 @@ def _insert_standard_views(
             logger.warning("插入視圖失敗: %s", view_key)
             continue
 
+        applied_scale = None
         if scale is not None:
             try:
-                view.ScaleRatio = (1.0, scale)
+                applied_scale = _apply_view_scale(view, scale)
             except Exception as e:
-                logger.error("ScaleRatio 設定失敗: %s", e)
+                logger.error("視圖比例設定失敗: %s", e)
+            if not _scale_matches(applied_scale, scale):
+                warnings.append(
+                    f"{view_key} 視圖比例設定失敗（目標 1:{scale:g}，目前 {applied_scale}）"
+                )
 
         try:
             view.SetDisplayMode3(
@@ -305,11 +339,14 @@ def _insert_standard_views(
         except Exception as e:
             logger.warning("SetDisplayMode3 失敗（非致命）: %s", e)
 
-        inserted.append({
+        entry = {
             "view": view_key,
             "sw_view": sw_view_name,
             "position": {"x": round(x * 1000, 1), "y": round(y * 1000, 1)},
-        })
+        }
+        if applied_scale is not None:
+            entry["scale"] = f"{applied_scale[0]:g}:{applied_scale[1]:g}"
+        inserted.append(entry)
 
     try:
         drawing.ViewZoomtofit2()
@@ -320,6 +357,7 @@ def _insert_standard_views(
         "count": len(inserted),
         "views": inserted,
         "status": "inserted",
+        "warnings": warnings,
     }
 
 
@@ -428,9 +466,9 @@ def _insert_section_view(
     # 設定比例
     if scale is not None:
         try:
-            section_view.ScaleRatio = (1.0, scale)
-        except Exception:
-            pass
+            _apply_view_scale(section_view, scale)
+        except Exception as e:
+            logger.warning("剖面圖比例設定失敗（非致命）: %s", e)
 
     # Rebuild
     try:
@@ -628,9 +666,9 @@ def _insert_custom_view(
     # 共用後處理: scale
     if scale is not None:
         try:
-            view.ScaleRatio = (1.0, scale)
+            _apply_view_scale(view, scale)
         except Exception as e:
-            logger.warning("ScaleRatio 設定失敗（非致命）: %s", e)
+            logger.warning("視圖比例設定失敗（非致命）: %s", e)
 
     # Rebuild
     try:
